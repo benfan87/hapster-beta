@@ -436,7 +436,7 @@ function start(HUD, LIH, SAF, RENT) {
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
   let SOFT = null, softLoading = null;
-  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=2', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
+  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=3', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
   const OUTC = { A: 'Awarded', R: 'Recommended', W: 'Waitlisted', N: 'Not funded', U: 'Outcome unknown' };
   const won = d => d[9] === 'A' || d[9] === 'R';
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -455,6 +455,31 @@ function start(HUD, LIH, SAF, RENT) {
     if (scope === 'city') return pl.city ? D.filter(d => d[2].toUpperCase() === pl.city) : [];
     if (scope === 'county') return pl.county ? D.filter(d => d[3].toLowerCase() === pl.county) : [];
     return D.filter(d => d[4] != null && d[6] !== 2 && dist(e, { lat: d[4], lon: d[5] }) <= S.radius);
+  }
+  // Program profile (P[i][5], statewide) and researched rules (P[i][6]) shown at the top of each program's dropdown.
+  const pctTxt = v => Math.round(v * 100) + '%';
+  const mixTxt = m => m ? Object.entries(m).map(([k, v]) => `${esc(k)} ${pctTxt(v)}`).join(' · ') : '';
+  const RULES = [['income_targeting', 'Income targeting'], ['populations', 'Populations'], ['affordability_years', 'Affordability term'],
+    ['loan_terms', 'Loan terms'], ['limits', 'Limits'], ['eligibility', 'Eligibility'], ['stacking', 'Stacking'], ['how_awarded', 'How awarded'],
+    ['latest_round', 'Latest round'], ['administrator', 'Administrator'], ['form', 'Form']];
+  const ruleTxt = v => Array.isArray(v) ? v.filter(Boolean).join('; ') : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('; ') : v == null ? '' : String(v);
+  function progInfo(p) {
+    const f = p[5], r = p[6];
+    let x = '';
+    if (f && f.n) {
+      const rows = [['Housing type', mixTxt(f.ht)], ['Set-aside', mixTxt(f.sa)], ['Credit', mixTxt(f.cr)]];
+      if (f.ami != null) rows.push(['Income mix', `average ${f.ami}% AMI · ${pctTxt(f.le30)} of restricted units at or below 30% AMI <span class="muted">(${f.ami_n} application unit mixes)</span>`]);
+      if (f.sn) rows.push(['Special needs', `${pctTxt(f.sn)} of units${f.pop ? ' · ' + mixTxt(f.pop) : ''}`]);
+      x += `<div class="sf-info"><div class="sf-cap">What deals using it looked like <span class="muted">· ${f.n} California projects, ${pctTxt(f.won)} funded</span></div><dl>` +
+        rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '</dl></div>';
+    }
+    if (r) {
+      const rows = RULES.map(([k, l]) => [l, ruleTxt(r[k])]).filter(z => z[1]);
+      const src = (r.source_urls || []).slice(0, 3).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">source${r.source_urls.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' · ');
+      x += `<div class="sf-info"><div class="sf-cap">Program rules <span class="muted">· as of ${esc(r.as_of || '?')}${r.confidence && r.confidence !== 'high' ? `, ${esc(r.confidence)} confidence` : ''}</span></div><dl>` +
+        rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') + `</dl>${src ? `<div class="tiny">${src} · check the current NOFA before relying on these</div>` : ''}</div>`;
+    } else if (f && f.n) x += '<div class="sf-info muted tiny">Program rules not researched yet; the profile above is from the deals themselves.</div>';
+    return x;
   }
   function softHtml(e) {
     if (!SOFT) return e.st === 'CA' || e.pin ? sec('Soft funding near here', '<p class="hint">Loading CTCAC funding sources…</p>') : '';
@@ -497,7 +522,7 @@ function start(HUD, LIH, SAF, RENT) {
           `<td class="num">${usd(r.amt)}${d[10] ? `<div class="muted">${usd(r.amt / d[10])}/unit</div>` : ''}</td></tr>`;
       }).join('');
       return `<details class="prog"><summary><span class="pn">${esc(name)}<small>${esc(sub)}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">site</a>` : ''}</small></span><span class="num">${g.n}<small>${g.won} won</small></span><span class="num">${usdM(g.med)}</span><span class="num">${usdM(g.medU)}</span></summary>` +
-        `<table class="mini sf-deals"><tbody>${list}</tbody></table></details>`;
+        progInfo(g.p) + `<table class="mini sf-deals"><tbody>${list}</tbody></table></details>`;
     }).join('');
     if (progs.length > LIM) x += `<div class="callout"><button class="link" data-sfall="1">${S.sfAll ? `Show the top ${LIM} only` : `Show all ${progs.length} programs`}</button></div>`;
     x += `<p class="hint">${nProj(deals)} projects (${deals.length} CTCAC applications), ${nProj(deals.filter(won))} funded. A project that applied in several rounds is counted once, at its funded application if any. Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report). Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.</p>`;

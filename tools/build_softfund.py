@@ -1,6 +1,6 @@
 """Build map/softfund.js: soft funding on California tax-credit deals, for HAPster's "Soft funding near here".
 
-Usage: python -I tools/build_softfund.py PATH/TO/lihtc.sqlite
+Usage: python -I tools/build_softfund.py PATH/TO/lihtc.sqlite [PATH/TO/eapp_unitmix.csv]
 
 Reads the LIHTC history database's funding tables (built from CTCAC staff reports and E-App workbooks, both
 public CTCAC documents) and writes, per CTCAC application that used soft money, its location, year, credit type,
@@ -10,12 +10,16 @@ application's source list when it names the same program.
 
 Output: window.HAP_SOFT = {meta, P: [[key, name, type, jurisdiction, url]], D: [[app number, name, city, county,
 lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, application url,
-[[program index, amount, loan type, rate, term months, name as written], ...], project index], ...]}
+[[program index, amount, loan type, rate, term months, name as written], ...], project index, housing type,
+set-aside], ...]}. Each P row also carries a statewide profile of the projects that used it (housing type, set-aside,
+credit, share funded, and from the application unit mixes the average AMI, share of units at or below 30% AMI and
+special-needs share) and the program's rules from tools/softfund_program_rules.json when researched.
 A project groups one development's applications across rounds (same linked property, else same name and city).
 City and county money is rolled up to one program per funder (see rollup()).
 outcome: A awarded, W waitlisted, N not funded, R recommended in a staff report, U unknown.
 approx = 1 when the deal has no geocoded property and sits at its city's centre (0 = located, 2 = no location).
 """
+import csv
 import json
 import re
 import sqlite3
@@ -26,6 +30,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "map" / "softfund.js"
+RULES = ROOT / "tools" / "softfund_program_rules.json"
+AMI_BANDS = ["20", "25", "30", "35", "40", "45", "50", "55", "60", "70", "80"]
 OUTCOME = {"awarded": "A", "waitlisted": "W", "not_funded": "N", "unknown": "U"}
 PLACE_NAME = {"city": "City of {}", "county": "County of {}"}
 
@@ -50,7 +56,54 @@ def rollup(key, name, typ, jur):
     return f"{parts[0]}:{parts[1]}", f"{place} (local funds)", typ, jur
 
 
-def main(db):
+def ht_norm(v):
+    v = (v or "").strip()
+    return "Large Family" if v.startswith("Large Family") else v or None
+
+
+def sa_norm(v):
+    v = (v or "").strip()
+    if not v:
+        return None
+    if v.lower().startswith("nonprofit"):
+        return "Nonprofit (homeless)" if "homeless" in v.lower() else "Nonprofit"
+    return v
+
+
+def read_unitmix(path):
+    """db/eapp_unitmix.csv from the LIHTC repo's research/ctcac_docs/eapp_unitmix.py: AMI targeting per application."""
+    out = {}
+    if not path or not Path(path).exists():
+        return out
+    with open(path, encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            if r.get("status") != "ok" or not r.get("app_number"):
+                continue
+            num = lambda k: float(r[k]) if r.get(k) not in (None, "") else 0.0  # noqa: E731
+            restricted = sum(num(b) for b in AMI_BANDS) + num("other")
+            if not restricted:
+                continue
+            out[r["app_number"]] = {"units": num("units_total") or restricted, "restricted": restricted,
+                                     "ami_w": sum(float(b) * num(b) for b in AMI_BANDS),
+                                     "ami_units": sum(num(b) for b in AMI_BANDS),
+                                     "le30": sum(num(b) for b in AMI_BANDS if int(b) <= 30),
+                                     "sn": num("special_needs_units"), "pop": (r.get("special_needs_population") or "").strip()}
+    return out
+
+
+def shares(values):
+    """{label: share} for the non-empty values, largest first, top 4."""
+    vals = [v for v in values if v]
+    n = len(vals)
+    if not n:
+        return {}
+    cnt = defaultdict(int)
+    for v in vals:
+        cnt[v] += 1
+    return {k: round(v / n, 2) for k, v in sorted(cnt.items(), key=lambda x: -x[1])[:4]}
+
+
+def main(db, unitmix=None):
     c = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     c.row_factory = sqlite3.Row
     q = lambda s, *a: c.execute(s, a).fetchall()  # noqa: E731
@@ -71,7 +124,7 @@ def main(db):
 
     rows = q("""select s.app_number, s.doc_kind, s.program_id, s.amount, coalesce(s.source_type, s.financing_type) t,
                        s.rate, s.term_months, s.name_raw, a.name_filed, a.city, a.county, a.units_total, a.outcome,
-                       a.property_id, r.year, r.program credit, p.lat, p.lon
+                       a.property_id, a.housing_type, a.set_aside, r.year, r.program credit, p.lat, p.lon
                 from v_funding_permanent s
                 join application a on a.id = s.application_id
                 join round r on r.id = a.round_id
@@ -120,7 +173,8 @@ def main(db):
             D.append([app, r["name_filed"], (r["city"] or "").strip(), (r["county"] or "").strip(),
                       round(lat, 5) if lat is not None else None, round(lon, 5) if lon is not None else None, approx,
                       r["year"], r["credit"], out, r["units_total"], "S" if r["doc_kind"] == "staff_report" else "E",
-                      docs[app].get("staff_report"), docs[app].get("eapp"), [], project_of(r)])
+                      docs[app].get("staff_report"), docs[app].get("eapp"), [], project_of(r),
+                      ht_norm(r["housing_type"]), sa_norm(r["set_aside"])])
         pid = r["program_id"]
         pi = pkey[pid]; used.add(pi)
         t, rate, term = r["t"], r["rate"], r["term_months"]
@@ -145,7 +199,37 @@ def main(db):
     for d in D:
         for s in d[14]:
             s[0] = remap[s[0]]
-    meta = {"built": date.today().isoformat(), "deals": len(D), "programs": len(progs),
+    # Statewide profile per program: what the projects that used it look like (one application per project: the
+    # funded one, else the latest), and the program's rules when tools/softfund_program_rules.json has them.
+    um = read_unitmix(unitmix)
+    rules = json.loads(RULES.read_text(encoding="utf-8")) if RULES.exists() else {}
+    won = lambda d: d[9] in ("A", "R")  # noqa: E731
+    by_proj = defaultdict(list)
+    for d in D:
+        by_proj[d[15]].append(d)
+    prof = defaultdict(dict)  # program index -> project -> representative application
+    for pj, apps in by_proj.items():
+        for d in sorted(apps, key=lambda d: (won(d), d[7] or 0, d[0])):
+            for s in d[14]:
+                prof[s[0]][pj] = d  # the last write is the funded / latest application
+    for i, prog in enumerate(progs):
+        reps = list(prof[i].values())
+        amix = [um.get(d[0]) or next((um[a[0]] for a in by_proj[d[15]] if a[0] in um), None) for d in reps]
+        amix = [a for a in amix if a]
+        ami_units = sum(a["ami_units"] for a in amix)
+        pops = shares([p.split(";")[0].split(",")[0].strip().capitalize() for a in amix for p in [a["pop"]] if p])
+        prog.append({
+            "n": len(reps),
+            "ht": shares(d[16] for d in reps), "sa": shares(d[17] for d in reps), "cr": shares(d[8] for d in reps),
+            "won": round(sum(1 for d in reps if won(d)) / len(reps), 2) if reps else None,
+            "ami_n": len(amix),
+            "ami": round(sum(a["ami_w"] for a in amix) / ami_units, 1) if ami_units else None,
+            "le30": round(sum(a["le30"] for a in amix) / sum(a["restricted"] for a in amix), 2) if amix else None,
+            "sn": round(sum(a["sn"] for a in amix) / sum(a["units"] for a in amix), 2) if amix else None,
+            "pop": pops or None,
+        })
+        prog.append(rules.get(prog[0]))
+    meta = {"built": date.today().isoformat(), "unitmix_apps": len(um), "rules": sum(1 for p in progs if p[6]), "deals": len(D), "programs": len(progs),
             "projects": len(proj), "located": sum(1 for d in D if d[6] == 0), "city_centre": sum(1 for d in D if d[6] == 1),
             "source": "CTCAC staff reports (2018-2026) and E-App workbooks (2021-2026); permanent soft sources"}
     OUT.write_text("window.HAP_SOFT=" + json.dumps({"meta": meta, "P": progs, "D": D}, separators=(",", ":")) + ";\n",
@@ -155,4 +239,4 @@ def main(db):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

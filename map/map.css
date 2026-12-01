@@ -55,3 +55,9 @@ details.prog > summary .num small { font-size: 10.5px; }
 .sf-deals td { vertical-align: top; }
 .sf-won { color: #157347; }
 .sf-lost { color: var(--muted); }
+
+.sf-info { margin: 2px 0 8px 14px; padding: 6px 8px; background: #f7f9fb; border-radius: 6px; font-size: 12px; }
+.sf-info .sf-cap { font-weight: 600; margin-bottom: 3px; }
+.sf-info dl { display: grid; grid-template-columns: 104px 1fr; gap: 2px 8px; margin: 0; }
+.sf-info dt { color: var(--muted); }
+.sf-info dd { margin: 0; }
