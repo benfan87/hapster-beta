@@ -436,7 +436,7 @@ function start(HUD, LIH, SAF, RENT) {
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
   let SOFT = null, softLoading = null;
-  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=1', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
+  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=2', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
   const OUTC = { A: 'Awarded', R: 'Recommended', W: 'Waitlisted', N: 'Not funded', U: 'Outcome unknown' };
   const won = d => d[9] === 'A' || d[9] === 'R';
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -459,19 +459,27 @@ function start(HUD, LIH, SAF, RENT) {
   function softHtml(e) {
     if (!SOFT) return e.st === 'CA' || e.pin ? sec('Soft funding near here', '<p class="hint">Loading CTCAC funding sources…</p>') : '';
     const pl = softPlace(e); if (!pl) return '';
-    const n = { city: softDeals(e, pl, 'city').length, county: softDeals(e, pl, 'county').length, radius: softDeals(e, pl, 'radius').length };
+    const nProj = a => new Set(a.map(d => d[15])).size;
+    const n = { city: nProj(softDeals(e, pl, 'city')), county: nProj(softDeals(e, pl, 'county')), radius: nProj(softDeals(e, pl, 'radius')) };
     let scope = S.sfScope && n[S.sfScope] ? S.sfScope : n.city ? 'city' : n.county ? 'county' : 'radius';
     const deals = softDeals(e, pl, scope);
     const btn = (k, lbl) => `<button class="tab${k === scope ? ' active' : ''}" data-sf="${k}"${n[k] ? '' : ' disabled'}>${lbl} <span class="muted">${n[k]}</span></button>`;
     let x = `<div class="sf-scope">${btn('city', esc(pl.cityName || 'City'))}${btn('county', pl.countyName ? `${esc(pl.countyName)} County` : 'County')}${btn('radius', `Within ${S.radius} mi`)}</div>`;
+    // One row per project and program: a project that applied in several rounds shows its funded application
+    // (else its latest), with the other tries listed under it.
     const by = new Map();
-    for (const d of deals) for (const [pi, amt, t, rate, term] of d[14]) {
-      let g = by.get(pi); if (!g) { g = []; by.set(pi, g); }
-      g.push({ d, amt, t, rate, term });
+    for (const d of deals) for (const [pi, amt, t, rate, term, raw] of d[14]) {
+      let g = by.get(pi); if (!g) { g = new Map(); by.set(pi, g); }
+      let pj = g.get(d[15]); if (!pj) { pj = []; g.set(d[15], pj); }
+      pj.push({ d, amt, t, rate, term, raw });
     }
-    const progs = [...by.entries()].map(([pi, rows]) => {
+    const progs = [...by.entries()].map(([pi, projs]) => {
+      const rows = [...projs.values()].map(apps => {
+        apps.sort((a, b) => (won(b.d) - won(a.d)) || (b.d[7] - a.d[7]) || (b.d[0] > a.d[0] ? 1 : -1));
+        return Object.assign({}, apps[0], { others: apps.slice(1) });
+      });
       const yrs = rows.map(r => r.d[7]).filter(Boolean);
-      return { p: SOFT.P[pi], rows, n: new Set(rows.map(r => r.d[0])).size, won: new Set(rows.filter(r => won(r.d)).map(r => r.d[0])).size,
+      return { p: SOFT.P[pi], rows, n: rows.length, won: rows.filter(r => won(r.d)).length,
         med: median(rows.map(r => r.amt)), medU: median(rows.filter(r => r.d[10]).map(r => r.amt / r.d[10])), y0: Math.min(...yrs), y1: Math.max(...yrs), tot: rows.reduce((s, r) => s + r.amt, 0) };
     }).sort((a, b) => b.n - a.n || b.tot - a.tot);
     if (!progs.length) return sec('Soft funding near here', x + '<p class="hint">No CTCAC deal here used soft funding in 2018–2026.</p>');
@@ -483,14 +491,16 @@ function start(HUD, LIH, SAF, RENT) {
       const list = g.rows.slice().sort((a, b) => (b.d[7] - a.d[7]) || (b.amt - a.amt)).map(r => {
         const d = r.d, terms = [loanTxt(r.t), ok(r.rate) ? `${(r.rate * 100).toFixed(2).replace(/\.?0+$/, '')}%` : '', ok(r.term) ? `${Math.round(r.term / 12)} yr` : ''].filter(Boolean).join(' · ');
         const links = [d[12] && `<a href="${esc(d[12])}" target="_blank" rel="noopener">staff report</a>`, d[13] && `<a href="${esc(d[13])}" target="_blank" rel="noopener">application</a>`].filter(Boolean).join(' · ');
-        return `<tr><td>${d[7] || ''}</td><td class="wrap"><b>${esc(d[1] || d[0])}</b><div class="muted">${esc(d[2])} · ${esc(d[8] || '')} · <span class="${won(d) ? 'sf-won' : 'sf-lost'}">${OUTC[d[9]] || ''}</span>${d[11] === 'E' ? ' <span class="muted">(as applied)</span>' : ''}</div>${terms ? `<div class="muted">${esc(terms)}</div>` : ''}${links ? `<div class="tiny">${links}</div>` : ''}</td>` +
+        const tries = r.others.length ? `<div class="muted tiny">Also applied: ${r.others.map(o => `${o.d[7]} ${(OUTC[o.d[9]] || '').toLowerCase()}`).join(', ')}</div>` : '';
+        const asWritten = r.raw && r.raw.toLowerCase() !== String(g.p[1]).toLowerCase() ? `<div class="muted tiny">As filed: ${esc(r.raw)}</div>` : '';
+        return `<tr><td>${d[7] || ''}</td><td class="wrap"><b>${esc(d[1] || d[0])}</b><div class="muted">${esc(d[2])} · ${esc(d[8] || '')} · <span class="${won(d) ? 'sf-won' : 'sf-lost'}">${OUTC[d[9]] || ''}</span>${d[11] === 'E' ? ' <span class="muted">(as applied)</span>' : ''}</div>${terms ? `<div class="muted">${esc(terms)}</div>` : ''}${asWritten}${tries}${links ? `<div class="tiny">${links}</div>` : ''}</td>` +
           `<td class="num">${usd(r.amt)}${d[10] ? `<div class="muted">${usd(r.amt / d[10])}/unit</div>` : ''}</td></tr>`;
       }).join('');
       return `<details class="prog"><summary><span class="pn">${esc(name)}<small>${esc(sub)}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">site</a>` : ''}</small></span><span class="num">${g.n}<small>${g.won} won</small></span><span class="num">${usdM(g.med)}</span><span class="num">${usdM(g.medU)}</span></summary>` +
         `<table class="mini sf-deals"><tbody>${list}</tbody></table></details>`;
     }).join('');
     if (progs.length > LIM) x += `<div class="callout"><button class="link" data-sfall="1">${S.sfAll ? `Show the top ${LIM} only` : `Show all ${progs.length} programs`}</button></div>`;
-    x += `<p class="hint">${deals.length} CTCAC deals, ${deals.filter(won).length} funded. Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report). Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.</p>`;
+    x += `<p class="hint">${nProj(deals)} projects (${deals.length} CTCAC applications), ${nProj(deals.filter(won))} funded. A project that applied in several rounds is counted once, at its funded application if any. Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report). Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.</p>`;
     return sec('Soft funding near here <span class="muted">· California tax-credit deals</span>', x);
   }
   function renderDetail(e) {
