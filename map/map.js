@@ -436,7 +436,7 @@ function start(HUD, LIH, SAF, RENT) {
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
   let SOFT = null, softLoading = null;
-  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=4', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
+  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=5', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
   const OUTC = { A: 'Awarded', R: 'Recommended', W: 'Waitlisted', N: 'Not funded', U: 'Outcome unknown' };
   const won = d => d[9] === 'A' || d[9] === 'R';
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

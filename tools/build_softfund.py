@@ -80,15 +80,33 @@ def read_unitmix(path):
             if r.get("status") != "ok" or not r.get("app_number"):
                 continue
             num = lambda k: float(r[k]) if r.get(k) not in (None, "") else 0.0  # noqa: E731
-            restricted = sum(num(b) for b in AMI_BANDS) + num("other")
-            if not restricted:
+            restricted, avg = num("units_restricted"), num("avg_ami_restricted")
+            if not restricted or not avg:
                 continue
+            # avg_ami_restricted (a fraction) covers every level, including off-grid ones in ami_other
             out[r["app_number"]] = {"units": num("units_total") or restricted, "restricted": restricted,
-                                     "ami_w": sum(float(b) * num(b) for b in AMI_BANDS),
-                                     "ami_units": sum(num(b) for b in AMI_BANDS),
-                                     "le30": sum(num(b) for b in AMI_BANDS if int(b) <= 30),
+                                     "ami_w": avg * 100 * restricted, "ami_units": restricted,
+                                     "le30": sum(num("ami_" + b) for b in AMI_BANDS if int(b) <= 30),
                                      "sn": num("special_needs_units"), "pop": (r.get("special_needs_population") or "").strip()}
     return out
+
+
+POPS = [("homeless", "Homeless"), ("disabilit", "Disabilities"), ("mental", "Disabilities"), ("veteran", "Veterans"),
+        ("transition", "Transition-age youth"), ("youth", "Transition-age youth"), ("farmworker", "Farmworkers"),
+        ("domestic", "Domestic violence survivors"), ("hiv", "HIV/AIDS"), ("senior", "Special-needs seniors"),
+        ("frail", "Special-needs seniors"), ("reentry", "Re-entry"), ("justice", "Re-entry")]
+NOT_POP = ("sensory", "mobility", "cbc", "ada", "large family", "rural", "native american")
+
+
+def pop_label(x):
+    """'Other (Individuals with Developmental Disabilities): 12' -> 'Disabilities'; accessibility lines -> None."""
+    x = re.sub(r":\s*[\d.]+\s*$", "", x.strip())
+    m = re.match(r"other\s*\((.*)\)$", x, re.I)
+    x = (m.group(1) if m else x).strip()
+    low = x.lower()
+    if any(w in low for w in NOT_POP):
+        return None
+    return next((lbl for w, lbl in POPS if w in low), "Other")
 
 
 def shares(values):
@@ -217,7 +235,7 @@ def main(db, unitmix=None):
         amix = [um.get(d[0]) or next((um[a[0]] for a in by_proj[d[15]] if a[0] in um), None) for d in reps]
         amix = [a for a in amix if a]
         ami_units = sum(a["ami_units"] for a in amix)
-        pops = shares([p.split(";")[0].split(",")[0].strip().capitalize() for a in amix for p in [a["pop"]] if p])
+        pops = shares([lbl for a in amix for lbl in {pop_label(x) for x in a["pop"].split(";") if x.strip()}])
         prog.append({
             "n": len(reps),
             "ht": shares(d[16] for d in reps), "sa": shares(d[17] for d in reps), "cr": shares(d[8] for d in reps),
