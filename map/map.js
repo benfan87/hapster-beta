@@ -436,7 +436,7 @@ function start(HUD, LIH, SAF, RENT) {
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
   let SOFT = null, softLoading = null;
-  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=3', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
+  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=4', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
   const OUTC = { A: 'Awarded', R: 'Recommended', W: 'Waitlisted', N: 'Not funded', U: 'Outcome unknown' };
   const won = d => d[9] === 'A' || d[9] === 'R';
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -474,7 +474,7 @@ function start(HUD, LIH, SAF, RENT) {
         rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '</dl></div>';
     }
     if (r) {
-      const rows = RULES.map(([k, l]) => [l, ruleTxt(r[k])]).filter(z => z[1]);
+      const rows = RULES.map(([k, l]) => [l, ruleTxt(r[k])]).filter(z => z[1]).map(([l, v]) => [l, /^\d+$/.test(v) && l === 'Affordability term' ? v + ' years' : v]);
       const src = (r.source_urls || []).slice(0, 3).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">source${r.source_urls.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(' · ');
       x += `<div class="sf-info"><div class="sf-cap">Program rules <span class="muted">· as of ${esc(r.as_of || '?')}${r.confidence && r.confidence !== 'high' ? `, ${esc(r.confidence)} confidence` : ''}</span></div><dl>` +
         rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') + `</dl>${src ? `<div class="tiny">${src} · check the current NOFA before relying on these</div>` : ''}</div>`;

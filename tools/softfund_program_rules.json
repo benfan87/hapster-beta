@@ -1,0 +1,846 @@
+{
+  "hud_home": {
+    "administrator": "HUD. Run by local participating jurisdictions (cities, counties, consortia) and by HCD for non-entitlement areas. HOME-ARP is a separate one-time American Rescue Plan allocation.",
+    "form": "Loan or grant at the jurisdiction's choice; in CA usually a deferred residual-receipts loan.",
+    "loan_terms": "No federal rate; set by each jurisdiction. Common CA terms: 3% simple, 55 yr, residual receipts (e.g., San Diego County, Riverside County).",
+    "income_targeting": "At least 90% of a jurisdiction's HOME rental units at or below 60% AMI, rest at or below 80%. Projects with 5+ HOME units: at least 20% Low HOME Rent units for very-low-income (50% AMI) households.",
+    "populations": "None required for HOME. HOME-ARP is limited to its qualifying populations (homeless, at risk, fleeing violence, other vulnerable households).",
+    "affordability_years": "Federal minimum 5-20 yrs by subsidy and activity; HCD's state HOME NOFA and many CA jurisdictions require 55 yrs for new construction and rehab.",
+    "limits": "Per-unit HOME subsidy capped at HUD's 24 CFR 92.250 limits. HCD 2025 NOFA: at least $10k/unit, one award per project, up to two awards per applicant.",
+    "eligibility": "Rental new construction, rehab, acquisition. HCD's state HOME is only for non-entitlement areas. CHDO set-aside; federal cross-cutters (NEPA, Davis-Bacon at 12+ HOME units).",
+    "stacking": "Commonly stacked with LIHTC and state soft debt; HOME units may be fixed or floating; environmental review must clear before committing other funds.",
+    "how_awarded": "Local jurisdiction NOFAs (usually annual or rolling); HCD statewide HOME Projects NOFA about once a year.",
+    "latest_round": "HCD 2025 HOME Projects NOFA (Jan 29, 2026; competitive applications due Mar 30, 2026).",
+    "source_urls": [
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol1/pdf/CFR-2025-title24-vol1-sec92-216.pdf",
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol1/pdf/CFR-2025-title24-vol1-sec92-252.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/home/home-2025-projects-nofa.pdf"
+    ],
+    "as_of": "2026-01-29",
+    "confidence": "high"
+  },
+  "hcd_nplh": {
+    "administrator": "HCD (bond backed by MHSA revenue). Counties apply with developers. Alternative Process Counties (e.g., LA County via LACDA) run their own NPLH rounds.",
+    "form": "Deferred-payment permanent loan for capital, plus a capitalized operating subsidy reserve (COSR) as a grant.",
+    "loan_terms": "3% simple, all interest and principal deferred to maturity; 55 yr; 0.42%/yr monitoring payment for the first 30 yrs.",
+    "income_targeting": "All NPLH Assisted Units restricted at or below the 30% AMI rent level.",
+    "populations": "Adults with serious mental illness (or seriously emotionally disturbed youth) who are homeless, chronically homeless, or at risk of chronic homelessness.",
+    "affordability_years": "55",
+    "limits": "Rounds 3-4: max $20M per project incl. COSR. Base $125k/unit (9% LIHTC) or $175k/unit (other) plus rent-reduction amount. Max 49% of units NPLH in projects over 20 units.",
+    "eligibility": "Permanent supportive housing; county is applicant or co-applicant and must commit mental health services for at least 20 yrs; Housing First and coordinated-entry referrals.",
+    "stacking": "Stacks with other HCD funds under HCD's stacking memo; county noncompetitive and competitive NPLH can be combined on one project.",
+    "how_awarded": "Competitive statewide rounds (2018-2021) plus noncompetitive county allocations. No statewide round after Round 4 found; LACDA still awarded NPLH in its Round 30 (2025).",
+    "latest_round": "NPLH Round 4 competitive NOFA (Oct 29, 2021); program guidelines amended Oct 2020.",
+    "source_urls": [
+      "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH-2020-Amended-Guidelines-Clean-Version.pdf",
+      "https://www.hcd.ca.gov/grants-funding/active-funding/nplh/docs/NPLH_FAQ_R4_FINAL.pdf",
+      "https://file.lacounty.gov/SDSInter/bos/supdocs/207934.pdf"
+    ],
+    "as_of": "2021-12-01",
+    "confidence": "medium"
+  },
+  "hcd_mhp": {
+    "administrator": "HCD, through the Multifamily Finance Super NOFA (MFSN). MHP Guidelines also set most rules for Serna, VHHP, IIG and TOD.",
+    "form": "Deferred-payment permanent loan (post-construction only), residual receipts. COSRs and supportive-services reserves are grants.",
+    "loan_terms": "Lesser of 3% simple or the tax-credit true-debt rate (not below 0.42%); 55 yr; 0.42%/yr payment for 30 yrs, other interest from residual receipts.",
+    "income_targeting": "Restricted Units at or below 60% AMI; max rent 30% of 60% AMI. Lowest-income scoring (up to 30 pts) rewards deeper targeting.",
+    "populations": "None required. Project types: Large Family, Senior, Farmworker, At High Risk, Special Needs (at least 25% of units), Supportive Housing.",
+    "affordability_years": "55",
+    "limits": "Round 3: base $250k per Restricted Unit (+$25k high-resource or emerging developer; +$25k Medi-Cal services units). $50M per project across MFSN, $10M COSR, $80M per sponsor.",
+    "eligibility": "Rental new construction, rehab or conversion, 5+ units, construction not started. Units required by an inclusionary ordinance are excluded from loan sizing.",
+    "stacking": "HCD stacking memo (Notice 21-06): at most 4 HCD sources (2 development loans + 2 infrastructure grants); prior HCD awards count toward the per-unit limit; MHP is senior to FHLB AHP.",
+    "how_awarded": "Competitive MFSN NOFA, roughly annual. The 2026 MHP Gap NOFA was limited to stalled projects with existing HCD awards.",
+    "latest_round": "2025 MFSN Round 3 NOFA (Feb 13, 2025, ~$382M); 2026 MHP Gap Funding NOFA (Apr 20, 2026, ~$240M, $3M-$15M awards).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mhp-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2026-mhp-gap-nofa.pdf"
+    ],
+    "as_of": "2026-04-20",
+    "confidence": "high"
+  },
+  "hcd_iig": {
+    "administrator": "HCD, through the Multifamily Finance Super NOFA (IIG-2019 and IIG-2007 funds).",
+    "form": "Grant for infrastructure tied to a Qualifying Infill Project (QIP), paid as reimbursement. Pass-through to a tax-credit partnership can be a 0% deferred loan.",
+    "loan_terms": "None; grant. Any pass-through loan to the tax-credit partnership: 0%, deferred, term of at least 55 yrs.",
+    "income_targeting": "QIP must make at least 15% of units Affordable (rental at or below 60% AMI; ownership at or below 120% AMI). Grant per unit rises with deeper affordability.",
+    "populations": "None specific.",
+    "affordability_years": "55 for rental units; 30-yr resale restriction for ownership units.",
+    "limits": "Round 3: $1M minimum urban, $500k rural; $10M max per QIP. Lifetime IIG cap $90M per project or area. Per-unit grant table by AMI and bedroom count.",
+    "eligibility": "Infill sites in urbanized areas meeting minimum net density; capital improvement must be integral to or necessary for the QIP.",
+    "stacking": "Counts as one of the two 'housing-related infrastructure grants' allowed under HCD's stacking memo (max 4 HCD sources per project).",
+    "how_awarded": "Competitive MFSN NOFA, roughly annual; separate 2025 LA Disaster IIG round.",
+    "latest_round": "2025 MFSN Round 3 (Feb 13, 2025; ~$20M IIG) and 2025 MFSN LA Disaster NOFA (Jul 7, 2025).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-iig-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/mfsn-disaster-iig-qip-guidelines.pdf"
+    ],
+    "as_of": "2025-02-13",
+    "confidence": "high"
+  },
+  "hcd_ahsc": {
+    "administrator": "Strategic Growth Council (guidelines, awards) with HCD (NOFA, loans). Funded by Cap-and-Trade (Greenhouse Gas Reduction Fund).",
+    "form": "Rental housing: deferred residual-receipts loan on MHP terms. Grants for housing-related infrastructure (HRI), transit/active transport (STI), programs and homeownership.",
+    "loan_terms": "Rental loans follow MHP: 3% simple, 55 yr, 0.42%/yr payment, remaining interest from residual receipts.",
+    "income_targeting": "At least 20% of units Affordable; rental Restricted Units must average no more than 50% AMI. Scoring rewards ELI and deeper-targeted units.",
+    "populations": "None required.",
+    "affordability_years": "55 (homeownership: 30-yr resale restriction)",
+    "limits": "Round 10: $250k base loan per Assisted Unit; award $10M-$50M per project (housing + HRI up to $35M; STI/programs up to $15M); $100M per recipient per round.",
+    "eligibility": "Project area must be TOD, Integrated Connectivity (ICP) or Rural Innovation (RIPA); must cut greenhouse gas emissions; minimum density; at least 50% of funds to disadvantaged communities.",
+    "stacking": "Subject to HCD stacking memo 21-06; total HCD funding limit counts housing loans and HRI grants, not STI or program grants.",
+    "how_awarded": "Annual competitive round; funding goals at least 35% TOD, 35% ICP, 10% RIPA.",
+    "latest_round": "AHSC Round 10 NOFA (Mar 4, 2026, ~$750M; applications due May 4, 2026; awards expected Dec 2026).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/ahsc/ahsc-round-10-nofa.pdf",
+      "https://sgc.ca.gov/wp-content/uploads/06b_Attachment-A_2026.02.13_R10-AHSC_Final-Guidelines_V4_Updated-and-FINAL.pdf"
+    ],
+    "as_of": "2026-03-04",
+    "confidence": "high"
+  },
+  "fhlb_ahp": {
+    "administrator": "Federal Home Loan Bank of San Francisco; applications must come through a member bank.",
+    "form": "Direct subsidy (grant) or subsidized advance; usually passed to the project as a grant or soft loan.",
+    "loan_terms": "None set for the grant. Subsidy must be repaid if the project falls out of compliance.",
+    "income_targeting": "Rental: at least 20% of units occupied by and affordable to very-low-income (50% AMI) households; assisted units for households at or below 80% AMI.",
+    "populations": "None required; scoring rewards special-needs, homeless and other targeted populations.",
+    "affordability_years": "15-yr AHP retention period for rental projects.",
+    "limits": "2026 General Fund: lesser of $2M or 50% of total project cost; up to $65k/unit rental ($100k owner-occupied); at most 2 awards per sponsor per round.",
+    "eligibility": "Member bank must sponsor; project must show need for subsidy and feasibility. A separate Nevada Targeted Fund exists.",
+    "stacking": "Stacks with LIHTC and public soft debt. HCD MHP loans must be senior to AHP.",
+    "how_awarded": "One competitive General Fund round per year (100-point scoring, 14 criteria).",
+    "latest_round": "2026 AHP Implementation Plan (effective Jan 1, 2026).",
+    "source_urls": [
+      "https://assets.fhlbsf.com/x/b853723a0d/2026-ahp-implementation-plan-0126.pdf",
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title12-vol10/pdf/CFR-2025-title12-vol10-sec1291-24.pdf"
+    ],
+    "as_of": "2026-01-01",
+    "confidence": "high"
+  },
+  "hud_cdbg": {
+    "administrator": "HUD. Entitlement cities and counties run their own; HCD runs it for non-entitlement areas and runs CDBG-DR disaster programs.",
+    "form": "Grant to the locality, passed to projects as a loan or grant (often for acquisition, site work or rehab).",
+    "loan_terms": "Set by the grantee; e.g., San Diego County 2026 NOFA: 3% simple, 55 yr, 50% residual receipts.",
+    "income_targeting": "Housing must benefit low- and moderate-income households: generally at least 51% of units for households at or below 80% AMI.",
+    "populations": "None required.",
+    "affordability_years": "No fixed federal period; set by the grantee (e.g., San Diego County imposes 55 yrs).",
+    "limits": "Set by each grantee's NOFA or action plan.",
+    "eligibility": "Generally cannot pay for new housing construction (narrow exceptions, e.g., CBDOs); can fund acquisition, clearance, site and public improvements, rehab (24 CFR 570.207).",
+    "stacking": "Federal cross-cutters apply (environmental review, relocation, Davis-Bacon for 8+ units). CDBG-DR has its own disaster-specific rules.",
+    "how_awarded": "Through each grantee's annual Action Plan NOFA; CDBG-DR through disaster-specific HCD NOFAs.",
+    "latest_round": "Varies by grantee; e.g., County of San Diego NOFA (Oct 1, 2026).",
+    "source_urls": [
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol3/pdf/CFR-2025-title24-vol3-sec570-207.pdf",
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol3/pdf/CFR-2025-title24-vol3-sec570-208.pdf",
+      "https://www.sandiegocounty.gov/content/dam/sdc/sdhcd/new-docs/CD/01%20NOFA_2026-03_Capital_IHTF_HOME_FINAL.pdf"
+    ],
+    "as_of": "2025-04-01",
+    "confidence": "medium"
+  },
+  "calhfa_mip": {
+    "administrator": "CalHFA (Mixed-Income Program), paired with CDLAC/CTCAC state Mixed-Income Pool bonds and credits.",
+    "form": "Subordinate (2nd-lien) residual-receipts permanent loan, funded at permanent conversion.",
+    "loan_terms": "3% simple; term matches the CalHFA 1st-lien loan; 50% of surplus cash goes to residual receipts (shared with public lenders); prepay without penalty.",
+    "income_targeting": "30% of units at or below 50% AMI (incl. 10% at or below 30%); 10% at 60-80% AMI (avg at least 70%); rest at or below 120% AMI; average no more than 60% AMI.",
+    "populations": "None required; age-restricted projects capped at 25% of MIP funds.",
+    "affordability_years": "55",
+    "limits": "2026: lesser of $6M, $50k per MIP unit (+$10k in High/Highest Resource areas), or 50% of the permanent loan. Max 25% of funds per county (LA up to 35%).",
+    "eligibility": "New construction only; tax-exempt bonds + 4% LIHTC with at least 51% LIHTC units and income averaging; must use CalHFA conduit bonds and CalHFA permanent loan.",
+    "stacking": "Must pair with CalHFA permanent loan. Residual receipts shared pro rata with governmental lenders only; non-governmental subordinate debt needs CalHFA approval.",
+    "how_awarded": "Annual application round; ranked by public benefit per bond/state-credit dollar (CDLAC method) plus an efficiency bonus.",
+    "latest_round": "MIP 2026 Term Sheet (revised Jan 2026).",
+    "source_urls": [
+      "https://calhfa.ca.gov/multifamily/mixedincome/forms/termsheet-mixedincome-2026.pdf"
+    ],
+    "as_of": "2026-01",
+    "confidence": "high"
+  },
+  "usda_rd": {
+    "administrator": "USDA Rural Development, Rural Housing Service.",
+    "form": "Section 514 loans + 516 grants (farm labor housing); Section 515 direct rural rental loans; often paired with Section 521 Rental Assistance.",
+    "loan_terms": "514: 1% effective rate, amortized up to 33 yrs. 515: interest credit to 1% effective, amortized up to 50 yrs, term up to 30 yrs.",
+    "income_targeting": "515: very-low, low and moderate income tenants. Rental Assistance and operating-assistance rents only for very-low and low income households.",
+    "populations": "514/516: domestic farm laborers (incl. retired or disabled) and families. 515: rural households.",
+    "affordability_years": "Use restrictions run with the USDA loan or grant; the 516 grant agreement lasts as long as the housing is needed.",
+    "limits": "516 grant up to 90% of total development cost. FY2024 farm labor NOFA: up to $5M per project (loan + grant), per-unit cap at HUD 221(d)(4) limits, max 30% of funds per state.",
+    "eligibility": "USDA-eligible rural areas. 514/516 applicants: nonprofits, farmworker groups, tribes, public agencies (LPs with nonprofit GP: loans only); grantee puts in at least 10% of cost.",
+    "stacking": "Commonly paired with LIHTC and HCD Serna funds; where sources overlap, the most stringent requirement applies (7 CFR 3560.66).",
+    "how_awarded": "Competitive Federal Register notices, usually per fiscal year.",
+    "latest_round": "FY2024 off-farm labor housing new-construction notice (Apr 19, 2024; pre-applications due Jul 3, 2024). No later notice found.",
+    "source_urls": [
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title7-vol15/pdf/CFR-2025-title7-vol15-sec3560-562.pdf",
+      "https://www.govinfo.gov/content/pkg/CFR-2025-title7-vol15/pdf/CFR-2025-title7-vol15-sec3560-67.pdf",
+      "https://www.govinfo.gov/content/pkg/FR-2024-04-19/pdf/2024-08155.pdf"
+    ],
+    "as_of": "2025-01-01",
+    "confidence": "medium"
+  },
+  "la_hhh": {
+    "administrator": "City of Los Angeles Housing Department (LAHD); Proposition HHH $1.2B general obligation bond (2016).",
+    "form": "Construction-to-permanent residual-receipts loan.",
+    "loan_terms": "3% simple (can drop up to 2 pts for 4% LIHTC deals with capital-account issues); principal deferred; interest from residual receipts; 55-yr term.",
+    "income_targeting": "PSH units at or below 50% AMI and affordable units at or below 80% AMI; projects with units over 60% AMI must average no more than 50% AMI.",
+    "populations": "At least 50% of units for homeless households; at least half of those for chronically homeless special-needs people. Also veterans, families, transition-age youth, seniors.",
+    "affordability_years": "55",
+    "limits": "Lesser of 50% of total cost or $16M. Per unit: $140k PSH / $100k affordable (4% LIHTC); $100k (9%); $100k PSH (no LIHTC). Max 7 active projects per developer.",
+    "eligibility": "City of LA only. Mainly permanent supportive housing (80% of bond proceeds); acquisition-rehab of occupied buildings not eligible.",
+    "stacking": "Typically layered with LIHTC, county and state supportive-housing funds; per-unit limits and supplements were set to work alongside No Place Like Home.",
+    "how_awarded": "Rolling call for projects/pipeline under the HHH regulations (2017-2019 cycles). New LAHD funding now runs through the Homes for LA NOFA.",
+    "latest_round": "Prop HHH PSH Program Regulations (2018-19, dated June 29, 2018).",
+    "source_urls": [
+      "https://housing.lacity.gov/wp-content/uploads/2023/11/prop_hhh_psh_program_regulations.pdf"
+    ],
+    "as_of": "2018-06-29",
+    "confidence": "medium"
+  },
+  "county:los angeles": {
+    "administrator": "Los Angeles County Development Authority (LACDA) multifamily rental NOFA (county Affordable Housing Trust Fund and NPLH). LACAHSA runs a separate NOFA.",
+    "form": "Residual-receipts loan secured by deed of trust with recorded regulatory agreement.",
+    "loan_terms": null,
+    "income_targeting": "Round 31 assisted units restricted to households at or below 30% AMI (LA-Long Beach).",
+    "populations": "Round 30-31 awards went largely to homeless households with mental illness, special-needs and senior projects; set-asides are set per NOFA.",
+    "affordability_years": "55",
+    "limits": "Set per NOFA; Round 31 offered $69M AHTF (awards up to about $10M per project in the Feb 2026 action).",
+    "eligibility": "Projects in LA County (unincorporated areas and cities); competitive threshold and technical scoring.",
+    "stacking": "Designed to leverage state and tax-credit sources; Round 30 had $140M NPLH + $20M AHTF.",
+    "how_awarded": "Numbered competitive NOFA rounds, roughly annual; Round 32 delayed in 2026 to align with LACAHSA.",
+    "latest_round": "LACDA NOFA Round 31 (issued Feb 3, 2025; awards Feb 3, 2026).",
+    "source_urls": [
+      "https://file.lacounty.gov/SDSInter/bos/supdocs/211991.pdf",
+      "https://file.lacounty.gov/SDSInter/bos/supdocs/207934.pdf"
+    ],
+    "as_of": "2026-02-03",
+    "confidence": "medium"
+  },
+  "hcd_plha": {
+    "administrator": "HCD; formula grants to cities and counties from SB 2 real-estate recording fees (Building Homes and Jobs Trust Fund). Small competitive pool for non-entitlement areas.",
+    "form": "Grant to the local government; for rental development it must be lent to the sponsor as a low-interest deferred loan.",
+    "loan_terms": "Low-interest deferred loan with 55-yr regulatory agreement; the rate is set locally.",
+    "income_targeting": "Rental use must serve households at or below 60% AMI; some activities allow up to 120% AMI (150% in high-cost areas).",
+    "populations": "Locally chosen; homelessness activities are an eligible use.",
+    "affordability_years": "55 for rental",
+    "limits": "Local allocation by CDBG-style formula; up to 5% for administration.",
+    "eligibility": "Eligible activities set in the local five-year PLHA plan; the local government is the applicant.",
+    "stacking": "Common local gap source alongside HOME and local trust funds.",
+    "how_awarded": "Formula NOFA open for 2024-2028 allocations (through June 30, 2032); localities then award through their own NOFAs.",
+    "latest_round": "2024-2028 PLHA Formula Allocation NOFA and Guidelines (July 16, 2026).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/plha/2024-2028-plha-formula-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/plha/2024-2028-plha-formula-allocation-nofa.pdf"
+    ],
+    "as_of": "2026-07-16",
+    "confidence": "high"
+  },
+  "hcd_serna": {
+    "administrator": "HCD, Joe Serna, Jr. Farmworker Housing Grant (FWHG), through the Multifamily Finance Super NOFA.",
+    "form": "Deferred-payment permanent loan on MHP terms (residual receipts); grants for ownership and some uses.",
+    "loan_terms": "Lesser of 3% simple or the tax-credit true-debt rate; 55 yr; 0.42%/yr payment for 30 yrs, rest from residual receipts.",
+    "income_targeting": "Assisted Units at or below 80% AMI (max rent 30% of 80% AMI); aim for at least 10% at or below 30% AMI.",
+    "populations": "Agricultural workers and their households (income substantially from agricultural work); migrant-farmworker housing also eligible.",
+    "affordability_years": "55",
+    "limits": "Round 3: base $300k per Assisted Unit (units over 60% AMI sized at the 60% AMI limit); $50M per project across MFSN; $80M per sponsor.",
+    "eligibility": "Farmworker rental housing (non-assisted units also preferred for farmworkers); market study must show farmworker demand.",
+    "stacking": "HCD stacking memo: at most 4 HCD sources (2 development loans + 2 infrastructure grants); often paired with USDA 514/516.",
+    "how_awarded": "Competitive MFSN NOFA, roughly annual.",
+    "latest_round": "2025 MFSN Round 3 NOFA (Feb 13, 2025; $120M Serna).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-fwhg-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
+    ],
+    "as_of": "2025-02-13",
+    "confidence": "high"
+  },
+  "hcd_other": {
+    "administrator": "HCD, but the specific program was not named in the source data.",
+    "form": "Varies. Most HCD multifamily programs are deferred residual-receipts loans; IIG, Homekey and some others are grants.",
+    "loan_terms": "Most HCD rental loans use MHP-style terms (3% simple, 55 yr, 0.42%/yr payment); check the specific program.",
+    "income_targeting": "Varies by program; most HCD rental programs cap assisted units at 60% AMI (Serna 80%).",
+    "populations": "Varies by program.",
+    "affordability_years": "Usually 55",
+    "limits": "Varies; HCD's stacking memo (Notice 21-06) caps a project at 4 HCD sources.",
+    "eligibility": "Check the project's HCD regulatory agreement or award letter to identify the program (e.g., MHP, Serna, IIG, TOD, HHC, Homekey, CalHome, LHTF, PLHA, CDBG-DR).",
+    "stacking": "Same per-unit and source-count rules across HCD programs once identified.",
+    "how_awarded": "Varies.",
+    "latest_round": null,
+    "source_urls": [],
+    "as_of": null,
+    "confidence": "low"
+  },
+  "developer_contribution": {
+    "administrator": "Private: market-rate or master developers, often under a local inclusionary ordinance, development agreement or land-dedication deal.",
+    "form": "Varies: in-lieu fee paid to a city fund, land dedication, seller carryback, or a direct loan or grant to the affordable project.",
+    "loan_terms": "Negotiated case by case; often deferred or forgivable.",
+    "income_targeting": "Set by the local inclusionary ordinance or development agreement.",
+    "populations": "Varies.",
+    "affordability_years": "Set by the local ordinance or agreement (often 55 yrs in CA).",
+    "limits": "Varies.",
+    "eligibility": "Tied to the market-rate entitlement; check the development agreement and inclusionary rules.",
+    "stacking": "HCD programs (MHP, AHSC) exclude units required by an inclusionary ordinance from loan sizing and require disclosure.",
+    "how_awarded": "Negotiated, not competitive.",
+    "latest_round": null,
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mhp-guidelines.pdf"
+    ],
+    "as_of": null,
+    "confidence": "low"
+  },
+  "hcd_vhhp": {
+    "administrator": "HCD, Veterans Housing and Homelessness Prevention program (Prop 41 bonds), now run through the Multifamily Finance Super NOFA.",
+    "form": "Deferred-payment permanent loan on MHP terms (residual receipts).",
+    "loan_terms": "Lesser of 3% simple or the tax-credit true-debt rate; 55 yr; 0.42%/yr payment for 30 yrs.",
+    "income_targeting": "At least 50% of VHHP units for extremely-low-income veterans (rent at 30% of 30% AMI); all assisted units at or below 60% AMI.",
+    "populations": "Veterans and their families; at least 60% of the ELI veteran units must be supportive housing.",
+    "affordability_years": "55",
+    "limits": "Round 3: base $300k per Assisted Unit; at least the greater of 25% of units or 10 units for veterans (5 in rural areas).",
+    "eligibility": "Rental housing for veterans with supportive services.",
+    "stacking": "HCD stacking memo applies (at most 4 HCD sources).",
+    "how_awarded": "Competitive MFSN NOFA. Most funds already awarded; ~$12M remained in Round 3.",
+    "latest_round": "2025 MFSN Round 3 NOFA (Feb 13, 2025; ~$12M VHHP); VHHP guidelines (May 18, 2023).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/vhhp-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
+    ],
+    "as_of": "2025-02-13",
+    "confidence": "high"
+  },
+  "city:san diego": {
+    "administrator": "City of San Diego: San Diego Housing Commission (SDHC) NOFA loans, plus the City Economic Development Dept 'Bridge to Home' NOFA.",
+    "form": "Residual-receipts gap loans.",
+    "loan_terms": "SDHC 2025 term sheet example: 4% simple, due 55 yrs after completion, residual receipts. Bridge to Home: below-market gap loans.",
+    "income_targeting": "Bridge to Home Round 8: units at 30%-60% AMI (LMIHAF funds); $5M PLHA for homeless households at or below 30% AMI.",
+    "populations": "Homeless or at-risk households (PLHA portion); otherwise general low-income.",
+    "affordability_years": "55",
+    "limits": "Bridge to Home Round 8: $15M total, prioritizes lower funding per unit. SDHC 2025 rounds: $6.2M (acquisition) and $16.8M (development).",
+    "eligibility": "Projects in the City of San Diego.",
+    "stacking": "Gap source leveraged with LIHTC, MHP and other state funds.",
+    "how_awarded": "Competitive NOFAs; SDHC posts NOFAs on PlanetBids, roughly annual; Bridge to Home in numbered rounds.",
+    "latest_round": "Bridge to Home Round 8 (Aug 31, 2026; due Oct 19, 2026); SDHC development NOFA (Oct 30, 2025).",
+    "source_urls": [
+      "https://www.sandiego.gov/sites/default/files/2026-08/bth-8-round-nofa_final-for-posting.pdf",
+      "https://sdhc.org/doing-business-with-us/developers/available-funding/"
+    ],
+    "as_of": "2026-08-31",
+    "confidence": "medium"
+  },
+  "city:los angeles": {
+    "administrator": "Los Angeles Housing Department (LAHD) 'Homes for LA' NOFA, funded mainly by Measure ULA (United to House LA) plus pooled federal, state and local sources.",
+    "form": "Residual-receipts loans (operating assistance is the exception).",
+    "loan_terms": "3% simple residual receipts; LAHD may lower to no less than 1% for feasibility.",
+    "income_targeting": "Most programs cap units at 80% AMI; ULA alternative-model programs allow 20% unrestricted and require 20% at or below 30% AMI.",
+    "populations": "Set by program; ULA serves populations named in the measure and TCAC.",
+    "affordability_years": "Set per term sheet (covenant term varies by program).",
+    "limits": "Most programs: up to 30% of total development cost; ULA alternative models up to 80-100% of cost; operating assistance up to $4k/unit.",
+    "eligibility": "City of LA; 7 programs: new construction, preservation, acquisition-rehab, alternative and social-housing models, operating assistance. ULA new construction needs 40+ units.",
+    "stacking": "Expects LIHTC and other sources to fill the remaining cost (except alternative models).",
+    "how_awarded": "Annual competitive NOFA.",
+    "latest_round": "Homes for LA Round 2 NOFA (opened Oct 13, 2026; $466M). Round 1 (Aug 2025) funded 80 projects.",
+    "source_urls": [
+      "https://housing.lacity.gov/wp-content/uploads/2026/02/2025-Homes-for-LA-NOFA-Regulations.pdf",
+      "https://housing.lacity.gov/wp-content/uploads/2026/10/Homes-for-LA-Round-2-NOFA-Opening-Press-Release.pdf"
+    ],
+    "as_of": "2026-10-13",
+    "confidence": "medium"
+  },
+  "city:san francisco": {
+    "administrator": "SF Mayor's Office of Housing and Community Development (MOHCD), via site-specific NOFAs/RFQs and Loan Committee approval.",
+    "form": "Permanent residual-receipts loan or grant; MOHCD often also holds a ground lease.",
+    "loan_terms": "Standard 3% simple (0% possible; interest-free for emerging developers); usually 55 yr, up to 75 yr on request; 50% of residual receipts to the City.",
+    "income_targeting": "Families: average up to 60% MOHCD AMI (range 30%-80%); other populations: max 60% MOHCD AMI. ELI and population goals set per project.",
+    "populations": "Set by each NOFA (e.g., family, senior, supportive, educator housing).",
+    "affordability_years": "Regulatory agreement for the life of the project, at least 75 yrs.",
+    "limits": "No fixed per-unit cap in the guidelines; set per NOFA or Loan Committee.",
+    "eligibility": "Projects in San Francisco; ground lease typically 75 yrs + 24-yr option.",
+    "stacking": "MOHCD sizes its gap after state and tax-credit sources.",
+    "how_awarded": "Periodic site- or population-specific NOFAs/RFQs, then Loan Committee approvals.",
+    "latest_round": "MOHCD Underwriting Guidelines (updated Sep 19, 2025); Residual Receipts Policy (May 16, 2025).",
+    "source_urls": [
+      "https://api.sf.gov/documents/44955/NPLH_Changes_to_UGs_2025.0919_Approved_9Lb1mIu.pdf",
+      "https://sf.gov/documents/41087/MOHCD_ResidualRecPolicy_2025.pdf"
+    ],
+    "as_of": "2025-09-19",
+    "confidence": "high"
+  },
+  "county:santa clara": {
+    "administrator": "County of Santa Clara Office of Supportive Housing (OSH), mainly 2016 Measure A bond funds plus other county sources.",
+    "form": "Acquisition, predevelopment and gap loans.",
+    "loan_terms": null,
+    "income_targeting": "Focus on extremely-low-income (at or below 30% AMI) and supportive-housing units.",
+    "populations": "Homeless and chronically homeless households; people with disabling conditions.",
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "Projects in Santa Clara County; developer usually needs site control and city support first.",
+    "stacking": "County loan is meant to unlock LIHTC and other sources; often paired with city funds and Housing Trust Silicon Valley.",
+    "how_awarded": "Ongoing ('over the counter') loan program set up in 2017; OSH NOFA updated in 2021.",
+    "latest_round": null,
+    "source_urls": [
+      "https://siliconvalleyathome.org/wp-content/uploads/2017/03/Housing-Bond-Implementation-Report-No.-2-BOS-5.9.17.pdf"
+    ],
+    "as_of": "2017-05-09",
+    "confidence": "low"
+  },
+  "philanthropy": {
+    "administrator": "Private foundations, donor-advised funds, corporate giving and individual donors.",
+    "form": "Usually grants; sometimes program-related investments (low-interest loans) or recoverable grants.",
+    "loan_terms": "Negotiated per gift; PRIs are typically below-market, short or medium term.",
+    "income_targeting": "Set by the funder, if at all.",
+    "populations": "Often targeted (homeless, seniors, youth, specific neighborhoods).",
+    "affordability_years": "Usually none beyond other sources' covenants.",
+    "limits": "Varies.",
+    "eligibility": "Check the grant agreement for use and reporting restrictions.",
+    "stacking": "Grants to a tax-credit partnership can reduce eligible basis; donor restrictions must fit LIHTC and public lender rules.",
+    "how_awarded": "Relationship-based, not public rounds.",
+    "latest_round": null,
+    "source_urls": [],
+    "as_of": null,
+    "confidence": "low"
+  },
+  "city:san jose": {
+    "administrator": "City of San José Housing Department, Multifamily Gap Financing Program (funded partly by Measure E transfer tax and other sources).",
+    "form": "Low-interest gap loans or conditional grants; new construction with new gap financing is subject to a City ground lease.",
+    "loan_terms": null,
+    "income_targeting": "Measure E spending plan has emphasized extremely-low-income units; check current NOFA scoring.",
+    "populations": null,
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "Projects in San José; scored under the 2025 Gap Financing Program Regulations.",
+    "stacking": "City gap typically leveraged with LIHTC, county Measure A and state funds.",
+    "how_awarded": "Competitive solicitation with rolling awards for 12 months; unfunded projects wait-listed.",
+    "latest_round": "2025 Gap Financing NOFA ($50M; launched June 2025; applications due July 10, 2025).",
+    "source_urls": [
+      "https://siliconvalleyathome.org/city-of-san-jose-launches-50-million-dollar-nofa/"
+    ],
+    "as_of": "2025-06-12",
+    "confidence": "low"
+  },
+  "city:oakland": {
+    "administrator": "City of Oakland Housing & Community Development Dept (Oakland HCD), New Construction NOFA, funded mainly by Measure U (2022 bond).",
+    "form": "Loans for new construction (term sheet not reviewed).",
+    "loan_terms": null,
+    "income_targeting": "Threshold requires a commitment to serve extremely-low-income residents.",
+    "populations": "Recent awards include units for people experiencing homelessness.",
+    "affordability_years": null,
+    "limits": "2025 awards ranged from $8.2M to $18.7M per project.",
+    "eligibility": "Projects in Oakland; thresholds include community engagement and developer/property-manager experience.",
+    "stacking": "Awardees typically also apply for Alameda County Measure W, state bonds and LIHTC; Oakland Housing Authority set-aside for capital and vouchers.",
+    "how_awarded": "Competitive NOFA rounds plus pipeline add-on awards timed to state and county deadlines.",
+    "latest_round": "2024-25 New Construction NOFA; Pipeline Additional Funding Awards (Dec 10, 2025; $63.5M).",
+    "source_urls": [
+      "https://www.oaklandca.gov/News-Releases/Housing-Community-Development-Department-awards-63.5M"
+    ],
+    "as_of": "2025-12-10",
+    "confidence": "low"
+  },
+  "dds_regional_center": {
+    "administrator": "CA Department of Developmental Services (DDS) Office of Community Development, with the 21 regional centers, via the Community Resource Development Plan (CRDP).",
+    "form": "Gap funding (loan secured by a lien on the property; lien position set case by case).",
+    "loan_terms": null,
+    "income_targeting": null,
+    "populations": "People with intellectual and developmental disabilities served by a regional center.",
+    "affordability_years": "55 for DDS set-aside units in multifamily projects",
+    "limits": "Set per project (example: $100k per unit for 15 units).",
+    "eligibility": "Affordable multifamily project with a regional center partner; DDS-approved housing proposal; uses include predevelopment, acquisition, rehab, new construction.",
+    "stacking": "Used as gap alongside LIHTC and other sources; set-aside units integrated in the project.",
+    "how_awarded": "Annual CRDP cycle: regional centers submit plans/worksheets to DDS (FY2026-27 worksheets due Dec 20, 2026).",
+    "latest_round": "FY2026-27 CRDP and Housing Guidelines (DDS letter, Nov 4, 2026).",
+    "source_urls": [
+      "https://www.dds.ca.gov/wp-content/uploads/2025/09/DDS_MultifamilyHousingFactSheet.pdf",
+      "https://www.dds.ca.gov/wp-content/uploads/2026/11/P-2026-RegionalCenterOperations-001_FiscalYear2026-27_CommunityResourceDevelopmentPlan.pdf"
+    ],
+    "as_of": "2026-11-04",
+    "confidence": "medium"
+  },
+  "county:san diego": {
+    "administrator": "County of San Diego Housing and Community Development Services (HCDS) NOFA, pooling Innovative Housing Trust Fund (IHTF), HOME, HOME-ARP, CDBG and PLHA.",
+    "form": "Residual-receipts loans.",
+    "loan_terms": "3% simple, 55 yr, 50% residual receipts (split pro rata with other public lenders).",
+    "income_targeting": "Units for households at 30%, 50% and 80% AMI; source-specific limits apply.",
+    "populations": "IHTF targets the region's most vulnerable populations; HOME-ARP for its qualifying populations.",
+    "affordability_years": "55 or more",
+    "limits": "Source-specific; HOME per-unit limits apply.",
+    "eligibility": "Countywide for IHTF; HOME/CDBG limited to unincorporated areas and Urban County or HOME Consortium cities.",
+    "stacking": "Funding contingent on all other sources being committed; GP loans cannot be paid ahead of County loans.",
+    "how_awarded": "Annual competitive NOFA (scored on location, readiness, leverage, financing gap).",
+    "latest_round": "Affordable Housing NOFA (open Oct 1 - Nov 19, 2026).",
+    "source_urls": [
+      "https://www.sandiegocounty.gov/content/dam/sdc/sdhcd/new-docs/CD/01%20NOFA_2026-03_Capital_IHTF_HOME_FINAL.pdf"
+    ],
+    "as_of": "2026-10-01",
+    "confidence": "high"
+  },
+  "shra": {
+    "administrator": "Sacramento Housing and Redevelopment Agency (SHRA), for the City and County of Sacramento.",
+    "form": "Gap loan; amortizing or deferred; residual-receipts structure allowed, especially when required by state/federal lenders.",
+    "loan_terms": "Up to 3% simple or the applicable federal rate; term up to 40 yrs from conversion (55 if senior public lender requires); deferred during construction.",
+    "income_targeting": "At least 15% of units for very-low-income (50% AMI) and at least 5% for extremely-low-income (30% AMI) households; rents at least 10% below market.",
+    "populations": "None required; more services required for special-needs projects. County MHSA housing funds may be available.",
+    "affordability_years": "55 (HOME units per HOME rules)",
+    "limits": "Subsidy per restricted unit capped at HUD Section 234 limits for Sacramento.",
+    "eligibility": "Projects in the City or County of Sacramento.",
+    "stacking": "Applicants request gap funds without naming a source; SHRA assigns HOME, PLHA, trust fund or CDBG.",
+    "how_awarded": "Pre-application against a posted funding-availability list; also targeted NOFAs/RFPs.",
+    "latest_round": "Multifamily Funding Availability (June 1, 2025); City policies amended Nov 12, 2024.",
+    "source_urls": [
+      "https://www.shra.org/wp-content/uploads/2026/03/SHRAMU1_City.pdf",
+      "https://www.shra.org/wp-content/uploads/2025/06/Funds-Available-6-2-25.pdf"
+    ],
+    "as_of": "2025-06-01",
+    "confidence": "medium"
+  },
+  "alameda_a1": {
+    "administrator": "Alameda County Housing & Community Development (HCD); Measure A1 $580M housing bond (2016) Rental Housing Development Fund (base city allocations + regional pools).",
+    "form": "Deferred or amortizing loan per county administrative loan terms.",
+    "loan_terms": "3% simple; 59-yr term (55 with Housing Director approval for tax-credit deals); amortized or residual-receipts.",
+    "income_targeting": "Mostly 30%-60% AMI; at least 20% of units at or below 20% AMI (PBV units count); at most 5% of funds for 80% AMI units.",
+    "populations": "Homeless, chronically homeless and other vulnerable populations are priorities.",
+    "affordability_years": "55 minimum (county standard 59)",
+    "limits": "9% LIHTC: up to 30% of total project cost; 4% LIHTC: up to 40%; +10% for small or special-needs projects; +5% with a PLA; HCD per-unit subsidy limits apply.",
+    "eligibility": "Projects in Alameda County; city match commitment required.",
+    "stacking": "Requires local city match; designed to leverage state and federal sources.",
+    "how_awarded": "County calls for base-city and regional-pool funds; most bond funds are likely committed (check with Alameda County HCD).",
+    "latest_round": "Measure A1 Implementation Policies (adopted Nov 7, 2017).",
+    "source_urls": [
+      "https://alamedacountyca.gov/cda/documents/broadway/D-MeasureA-1-Implementation-Policies.pdf"
+    ],
+    "as_of": "2017-11-07",
+    "confidence": "medium"
+  },
+  "county:san mateo": {
+    "administrator": "County of San Mateo Department of Housing (DOH), Affordable Housing Fund (AHF), funded by Measure K sales tax, impact fees and MHSA.",
+    "form": "Low-interest, long-term, deferred residual-receipts loan.",
+    "loan_terms": "3% simple; typically 55 yr from certificate of occupancy; residual receipts (50% to public lenders, up to two-thirds if several).",
+    "income_targeting": "Extremely-low to moderate-income households; MHSA units for referrals at or below 30% AMI (20% AMI if no subsidy).",
+    "populations": "MHSA units: people with serious mental illness referred by county behavioral health.",
+    "affordability_years": "55",
+    "limits": "Min $100k per project; MHSA up to $200k/unit; non-supportive projects in cities capped at 15% of total cost in county funds.",
+    "eligibility": "Projects in San Mateo County; new construction, preservation, and limited first-time-homeowner and rehab categories.",
+    "stacking": "County sizes awards after other sources.",
+    "how_awarded": "Competitive NOFA cycles (about every 1-2 years); next expected Fall 2027.",
+    "latest_round": "AHF 14.0 NOFA (Apr 20, 2026; due May 20, 2026; ~$29.3M incl. MHSA).",
+    "source_urls": [
+      "https://www.smcgov.org/media/159002/download",
+      "https://www.smcgov.org/media/161222/download"
+    ],
+    "as_of": "2026-04-20",
+    "confidence": "high"
+  },
+  "calhfa_soft": {
+    "administrator": "CalHFA (Special Needs Housing Program, legacy MHSA Housing Program and other subordinate loans).",
+    "form": "Subordinate capital loan and capitalized operating subsidy reserves; residual-receipts structure typical.",
+    "loan_terms": null,
+    "income_targeting": null,
+    "populations": "SNHP/MHSA: people with serious mental illness who are homeless or at risk (permanent supportive housing).",
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "SNHP needs a participating county that commits MHSA or local funds (Board of Supervisors approval).",
+    "stacking": "County funds assigned to CalHFA; counties partner on mental health services for tenants.",
+    "how_awarded": "SNHP: county-driven, voluntary participation; MHSA Housing Program (2008-2016) no longer making commitments.",
+    "latest_round": null,
+    "source_urls": [
+      "https://www.ncsha.org/wp-content/uploads/2018/05/CA-CaliforniaLocalGovernmentsSpecialNeedsHousingProgram.pdf"
+    ],
+    "as_of": "2016",
+    "confidence": "low"
+  },
+  "hcd_homekey": {
+    "administrator": "HCD (with CalVet for Homekey+). Homekey (Rounds 1-3, 2020-2023) and Homekey+ (Prop 1 Behavioral Health Infrastructure Bond).",
+    "form": "Capital grant to a local public entity or tribe (usually with a developer co-applicant); operating subsidy also available.",
+    "loan_terms": "None; grant.",
+    "income_targeting": "Permanent supportive housing for the target population.",
+    "populations": "Homekey+: homeless, chronically homeless or at-risk people with a behavioral health challenge; about $1.03B reserved for veterans; youth and rural set-asides.",
+    "affordability_years": "55",
+    "limits": "Homekey+: $200k per door base, plus up to $100k with 1:1 local match; $10M cap for single-family scattered sites; increased new-construction cost caps in Mar 2026.",
+    "eligibility": "Applicants: cities, counties, other public entities, tribes. Acquisition, conversion, new construction; Housing First required; pre-application consultation required.",
+    "stacking": "Mar 2026 amendment allows HCD portfolio and prior Homekey projects, and future tax-credit/bond projects, if they add veteran units.",
+    "how_awarded": "Over the counter until funds run out; since Aug 7, 2025 prioritizes veteran units.",
+    "latest_round": "Homekey+ NOFA (Nov 26, 2024; amended Jan 31, 2025, Aug 7, 2025 and Mar 27, 2026; ~$2.145B).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/homekey/hk-plus-amendment.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/homekey/hk-plus-nofa-2024-amendment-2025.pdf"
+    ],
+    "as_of": "2026-03-27",
+    "confidence": "high"
+  },
+  "hcd_hhc": {
+    "administrator": "HCD, Housing for a Healthy California (HHC). Article I used federal National Housing Trust Fund; Article II used SB 2 state funds.",
+    "form": "Article I: deferred loan for capital plus COSR (up to one-third of the loan). Article II: grants to counties for capital and rental assistance.",
+    "loan_terms": "Article I: 3% simple, 55 yr or longer, residual receipts.",
+    "income_targeting": "Assisted units for extremely-low-income households (rents sized from 30% of 30% AMI).",
+    "populations": "Homeless or chronically homeless Medi-Cal beneficiaries who are high-cost health users (3+ ER visits or 1 inpatient stay in a year).",
+    "affordability_years": "55",
+    "limits": "Article I: $20M max per applicant; COSR up to one-third of the loan; at least 20% of funds for rural areas.",
+    "eligibility": "Supportive housing; Housing First; links to Medi-Cal services.",
+    "stacking": "HCD stacking memo applies.",
+    "how_awarded": "No funding currently: HHC was left out of the 2025 MFSN for lack of funds.",
+    "latest_round": "HHC Guidelines amended Feb 28, 2020; last NOFA 2020-21.",
+    "source_urls": [
+      "https://www.hcd.ca.gov/grants-funding/active-funding/hhc/docs/hhc%202020%20amended%20guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
+    ],
+    "as_of": "2020-02-28",
+    "confidence": "medium"
+  },
+  "city:san luis obispo": {
+    "administrator": "City of San Luis Obispo Affordable Housing Fund (AHF), created in 1999 under the Inclusionary Housing Ordinance; the City also administers CDBG.",
+    "form": "Grants and loans.",
+    "loan_terms": null,
+    "income_targeting": null,
+    "populations": null,
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "Projects in the City of San Luis Obispo.",
+    "stacking": "Typically small local gap alongside LIHTC, HOME and county funds.",
+    "how_awarded": "Staff review requests and forward them to City Council; no fixed round found.",
+    "latest_round": null,
+    "source_urls": [
+      "https://slocity.org/government/department-directory/community-development/housing/developers"
+    ],
+    "as_of": null,
+    "confidence": "low"
+  },
+  "county:orange": {
+    "administrator": "OC Housing & Community Development (OCHCD) Supportive Housing NOFA (HOME, HOME-ARP, MHSA/BHSA and local funds), plus project-based vouchers from the OC Housing Authority.",
+    "form": "Residual-receipts loan (MHSA operating funds can be a 0% forgivable loan up to 20 yrs).",
+    "loan_terms": "3% simple, 55 yr, residual receipts (2023 NOFA terms).",
+    "income_targeting": "Units for extremely-low-income households experiencing homelessness.",
+    "populations": "Homeless households via coordinated entry; MHSA units for people with serious mental illness.",
+    "affordability_years": "55",
+    "limits": "Per-unit subsidy limits by bedroom size; HOME limits apply.",
+    "eligibility": "Permanent supportive housing in Orange County (location affects lending policy).",
+    "stacking": "Projects may receive project-based vouchers without capital; designed to leverage LIHTC and state funds.",
+    "how_awarded": "Open NOFA, first-come first-served until funds are committed or replaced.",
+    "latest_round": "2026 Supportive Housing NOFA (OpenGov 2026-01; up to $20.9M + up to 100 PBVs).",
+    "source_urls": [
+      "https://housing.oc.gov/housing-development",
+      "https://housing.oc.gov/sites/hcd/files/2026-03/2023%20Supportive%20Housing%20Notice%20of%20Funding%20Availability%20NOFA%20-%20FINAL%20-.pdf"
+    ],
+    "as_of": "2023 (terms); 2026 (round)",
+    "confidence": "medium"
+  },
+  "hcd_mhsa": {
+    "administrator": "Mental Health Services Act funds controlled by counties; earlier through the state MHSA Housing Program (2008-2016, CalHFA/DMH). From July 1, 2026, the Behavioral Health Services Act (BHSA, Prop 1).",
+    "form": "Capital loan and/or capitalized operating subsidy; under BHSA also rental and operating subsidies.",
+    "loan_terms": null,
+    "income_targeting": "Typically extremely-low-income units for MHSA-eligible tenants.",
+    "populations": "People with serious mental illness who are homeless or at risk; BHSA: 50% of housing funds for chronically homeless people.",
+    "affordability_years": null,
+    "limits": "BHSA: counties put 30% of funds into housing; up to 25% of that for capital, capped at $450k per unit.",
+    "eligibility": "Housing First; county behavioral health refers tenants and provides services.",
+    "stacking": "Often run through CalHFA SNHP, LACDA, OCHFT, San Mateo AHF and similar county NOFAs.",
+    "how_awarded": "County-specific: through county NOFAs or plans.",
+    "latest_round": "BHSA County Policy Manual v1.0.0 (housing interventions).",
+    "source_urls": [
+      "https://policy-manual.mes.dhcs.ca.gov/behavioral-health-services-act-county-policy-manual/V1.0.0/7-bhsa-components-and-requirements",
+      "https://www.ncsha.org/wp-content/uploads/2018/05/CA-CaliforniaLocalGovernmentsSpecialNeedsHousingProgram.pdf"
+    ],
+    "as_of": "2026",
+    "confidence": "medium"
+  },
+  "hud_nhtf": {
+    "administrator": "HUD national Housing Trust Fund, administered in California by HCD (statewide NOFAs/project solicitations); also used in HHC Article I.",
+    "form": "Permanent loan (residual-receipts or forgivable) or grant, per NOFA.",
+    "loan_terms": "No interest unless HCD raises the rate; at least 55-yr term (30 on tribal lands).",
+    "income_targeting": "Benefits extremely-low-income families (30% AMI or poverty line); at least 75% to ELI when national funding exceeds $1B, otherwise 100%.",
+    "populations": "None required beyond ELI.",
+    "affordability_years": "30-yr federal + 55-yr state affordability (30 on tribal lands)",
+    "limits": "Per-unit subsidy maximum set in each NOFA or solicitation; COSR allowed.",
+    "eligibility": "Rental new construction, acquisition, rehab; projects must be feasible for 30 yrs.",
+    "stacking": "Federal HTF rules (24 CFR part 93) plus HCD state overlays.",
+    "how_awarded": "Periodic HCD NOFAs/project solicitations covering one or two federal fiscal years.",
+    "latest_round": "Amended FY2024-FY2025 NHTF Project Solicitation (Jun 21, 2024; ~$39M); NHTF Guidelines 2nd amendment (Jun 9, 2026).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/nhtf/nhtf-guidelines-2nd-amendment-6-3-26.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/nhtf/fy-24-fy25-nhtf-amended-project-solicitation.pdf"
+    ],
+    "as_of": "2026-06-09",
+    "confidence": "high"
+  },
+  "neighborworks": {
+    "administrator": "NeighborWorks America (congressionally chartered nonprofit), funding its network of about 245 member nonprofits.",
+    "form": "Flexible capital and operating grants to network organizations (not project-specific loans).",
+    "loan_terms": "None; grants.",
+    "income_targeting": null,
+    "populations": null,
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "Only NeighborWorks network member organizations are eligible.",
+    "stacking": "Grantee can deploy funds as equity, a soft loan or a grant to its own projects.",
+    "how_awarded": "Annual flexible-grant allocations to members, paid in tranches.",
+    "latest_round": null,
+    "source_urls": [
+      "https://www.neighborworks.org/sites/default/files/2026-04/RENTAL%20HOMES%202026v16%20copy.pdf"
+    ],
+    "as_of": "2026",
+    "confidence": "low"
+  },
+  "county:riverside": {
+    "administrator": "Riverside County Housing and Workforce Solutions (HWS): HOME, HOME-ARP, PLHA and other county funds; also a small REAP 2.0 revolving loan fund (2026).",
+    "form": "Residual-receipts loans.",
+    "loan_terms": "Example 2026 HOME loan: 3% simple, residual receipts (50% to public lenders pro rata), term about 55 yrs.",
+    "income_targeting": "HOME rules for HOME-funded units; set per project otherwise.",
+    "populations": "Set per project (recent loans include seniors and homeless-serving projects).",
+    "affordability_years": "About 55 (set per agreement)",
+    "limits": "HOME per-unit limits; revolving loan fund up to $750k per project.",
+    "eligibility": "Projects in Riverside County.",
+    "stacking": "Typically layered with LIHTC and state sources; often co-applicant on Homekey+.",
+    "how_awarded": "Project-by-project Board approvals following county solicitations; no standard NOFA document found.",
+    "latest_round": "County Revolving Loan Fund guidelines (Feb 10, 2026).",
+    "source_urls": [
+      "https://media.rivcocob.org/proceeds/2026/p2026_03_24_files/03.21001.pdf",
+      "https://media.rivcocob.org/proceeds/2026/p2026_02_10_files/03.15001.pdf"
+    ],
+    "as_of": "2026-03-24",
+    "confidence": "medium"
+  },
+  "htsv": {
+    "administrator": "Housing Trust Silicon Valley (nonprofit CDFI); Apple Affordable Housing Fund and TECH Fund.",
+    "form": "Repayable loans: predevelopment, acquisition, construction/bridge, mini-perm and permanent. Not grants.",
+    "loan_terms": "Apple fund: construction/bridge up to 36 mo interest-only; mini-perm up to 10 yr; perm up to 20 yr; 1% origination fee (min $30k).",
+    "income_targeting": "Apple fund: at least 75% of units affordable at or below 80% AMI.",
+    "populations": "None required.",
+    "affordability_years": "At least 20 yrs (Apple fund)",
+    "limits": "Apple fund: usually $2M-$5M per loan; combined loan-to-cost up to 95%; max 2 proposals per developer.",
+    "eligibility": "Greater Bay Area counties; nonprofit or mission-aligned for-profit developers; must start construction by Dec 31, 2027.",
+    "stacking": "Must identify a take-out source (e.g., AHSC, IIG, permanent loan) for balloon payments; 1st or 2nd lien.",
+    "how_awarded": "Requests for information/proposals; Apple fund RFI roughly annual; TECH Fund loans on a rolling basis.",
+    "latest_round": "Apple Affordable Housing Fund RFI 2026-2027 (Sep 2026).",
+    "source_urls": [
+      "https://housingtrustsv.org/wp-content/uploads/2026/08/AAHF-RFI-2026-2027.pdf"
+    ],
+    "as_of": "2026-09",
+    "confidence": "high"
+  },
+  "city:fresno": {
+    "administrator": "City of Fresno Housing and Community Development (Planning & Development Dept): HOME, CHDO and PLHA funds via its multifamily NOFA.",
+    "form": "Loans (HOME loan agreements approved by City Council).",
+    "loan_terms": null,
+    "income_targeting": "HOME income rules for HOME units.",
+    "populations": null,
+    "affordability_years": "55 (Section 108 loan pool proposal; HOME units at least the HOME federal minimum)",
+    "limits": "HOME per-unit limits; example award $3M (conditional, 2025).",
+    "eligibility": "Projects in the City of Fresno; new construction or substantial rehab.",
+    "stacking": "Conditional awards tied to securing LIHTC (e.g., 4% reservation by a deadline).",
+    "how_awarded": "Periodic NOFA for new construction/substantial rehab, posted on PlanetBids.",
+    "latest_round": "2025-2026 NOFA for New Construction / Substantial Rehabilitation (PlanetBids); prior round May 19, 2023.",
+    "source_urls": [
+      "https://www.fresno.gov/wp-content/uploads/2025/12/2025-2026-Notices-of-Funding-Availability.pdf",
+      "https://agendas.fresno.gov/hmn/legislation/id-25-243-19222"
+    ],
+    "as_of": "2025-12",
+    "confidence": "low"
+  },
+  "county:san luis obispo": {
+    "administrator": "County of San Luis Obispo Dept of Social Services, Homeless Services Division: CDBG, HOME (incl. HOME-TBRA), ESG and County General Fund; legacy Title 29 inclusionary fees.",
+    "form": "Loans or grants from HUD block grants; Title 29 provides grant subsidies.",
+    "loan_terms": null,
+    "income_targeting": "HOME and CDBG federal income rules.",
+    "populations": null,
+    "affordability_years": null,
+    "limits": "Federal per-unit limits for HOME.",
+    "eligibility": "Projects in the county (CDBG/HOME/ESG not allowed in Grover Beach). Title 29 inclusionary ordinance repealed June 7, 2022; remaining balance still used.",
+    "stacking": "Commonly paired with LIHTC.",
+    "how_awarded": "Annual Action Plan NOFA.",
+    "latest_round": "2026 Action Plan NOFA (Sep 11, 2025; applications due Oct 10, 2025).",
+    "source_urls": [
+      "https://www.slocounty.ca.gov/departments/social-services/homeless-services-division/funding-availability/documents/2026/2026-action-plan-nofa",
+      "https://www.slocounty.ca.gov/departments/social-services/forms-documents/homeless-services/homepage/2026/title-29-report-for-fy-2025-26"
+    ],
+    "as_of": "2025-09-11",
+    "confidence": "medium"
+  },
+  "hhap": {
+    "administrator": "HCD (formerly Cal ICH) Homeless Housing, Assistance and Prevention block grants to counties, Continuums of Care, large cities and tribes; category also covers other state homeless funds.",
+    "form": "Grant to the local jurisdiction, which may pass it to projects as a grant or loan.",
+    "loan_terms": "Set locally.",
+    "income_targeting": "Not income-targeted by unit; serves people experiencing or at risk of homelessness.",
+    "populations": "People experiencing homelessness or at risk.",
+    "affordability_years": "Set locally.",
+    "limits": "Set locally; HCD says no cap on the share used for permanent housing.",
+    "eligibility": "Permanent housing capital and operating subsidies are eligible uses; check the local Regionally Coordinated Homelessness Action Plan.",
+    "stacking": "Flexible local source; check which jurisdiction's HHAP round funded the project.",
+    "how_awarded": "Formula rounds; HHAP Round 7 paid as added Round 6 disbursements (no new application).",
+    "latest_round": "HHAP Round 7 added to Round 6 allocations under AB 179 (2026); no separate application.",
+    "source_urls": [
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/calich/hhap-6-amended-nofa.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/calich/HHAP-Budget-Change-Memo-to-All-HHAP-Grantees-December-2025.pdf",
+      "https://www.hcd.ca.gov/funding/hhap"
+    ],
+    "as_of": "2025-12",
+    "confidence": "low"
+  },
+  "scc_measure_a": {
+    "administrator": "County of Santa Clara Office of Supportive Housing; 2016 Measure A $950M general obligation housing bond.",
+    "form": "Acquisition, predevelopment and gap loans; repayments recycle to new projects.",
+    "loan_terms": null,
+    "income_targeting": "Goal of 4,800 units over 10 yrs: 4,200 for extremely-low-income and 600 for very-low-income renters.",
+    "populations": "Of the 4,800: at least 1,600 rapid rehousing, 1,200 PSH for homeless people with disabilities, 600 PSH for people with disabling conditions.",
+    "affordability_years": null,
+    "limits": null,
+    "eligibility": "Projects in Santa Clara County, coordinated with the city where the project sits.",
+    "stacking": "Meant to leverage LIHTC and city funds; county also seeded a predevelopment fund with Housing Trust Silicon Valley.",
+    "how_awarded": "Ongoing ('over the counter') loan program from 2017; OSH NOFA updated 2021.",
+    "latest_round": null,
+    "source_urls": [
+      "https://siliconvalleyathome.org/wp-content/uploads/2017/03/Housing-Bond-Implementation-Report-No.-2-BOS-5.9.17.pdf"
+    ],
+    "as_of": "2017-05-09",
+    "confidence": "low"
+  },
+  "health_plan": {
+    "administrator": "Medi-Cal managed care plans (e.g., CalOptima Health, IEHP, L.A. Care, Alameda Alliance), mainly from DHCS's CalAIM Housing and Homelessness Incentive Program (HHIP) earnings.",
+    "form": "Capital grants (sometimes operating support) awarded by the plan.",
+    "loan_terms": "None; grants.",
+    "income_targeting": "Usually extremely-low-income or homeless units.",
+    "populations": "Medi-Cal members experiencing homelessness or with high health needs.",
+    "affordability_years": "Set by the plan's grant agreement.",
+    "limits": "Set by each plan's funding round.",
+    "eligibility": "Project in the plan's county; check the plan's NOFO and reporting requirements.",
+    "stacking": "Used as gap alongside county and state supportive-housing funds.",
+    "how_awarded": "Plan-specific rounds; HHIP was a time-limited program, so later rounds depend on plan reserves.",
+    "latest_round": "CalOptima Health HHIP capital grants (Board approval, Mar 10, 2026; $10M).",
+    "source_urls": [
+      "https://www.caloptima.org/en/about-us/press-releases/caloptima-health-awards-10-million-in-grants-for-new-housing-investments"
+    ],
+    "as_of": "2026-03-10",
+    "confidence": "low"
+  },
+  "ochft": {
+    "administrator": "Orange County Housing Finance Trust (joint powers authority of the County and member cities, formed 2019).",
+    "form": "Residual-receipts loan.",
+    "loan_terms": "3% simple, 55 yr from permanent conversion, residual receipts.",
+    "income_targeting": "Extremely-low-income units.",
+    "populations": "Homeless (chronically homeless for MHSA units) and other extremely-low-income households.",
+    "affordability_years": "55",
+    "limits": "2024 NOFA: max $3.5M per project; per unit $126k-$154k non-MHSA, $191.6k MHSA units.",
+    "eligibility": "Projects in member cities (MHSA-only projects may be elsewhere in the county); MHSA projects reviewed by OC Health Care Agency.",
+    "stacking": "Funded by state Local Housing Trust Fund match, MHSA and county funds; LHTF share must be 95% of the MHSA request.",
+    "how_awarded": "Competitive NOFA; the 2024 NOFA is fully committed.",
+    "latest_round": "2024 Permanent Supportive and Affordable Housing NOFA (due Mar 15, 2024; ~$25.7M).",
+    "source_urls": [
+      "https://www.ochft.org/s/OCHFT-2024-NOFA-with-attachments.pdf",
+      "https://www.ochft.org/notice-of-funding-availability"
+    ],
+    "as_of": "2024",
+    "confidence": "high"
+  },
+  "hcd_tod": {
+    "administrator": "HCD Transit-Oriented Development Housing Program (Prop 1C). Since 2026 also the AB 130 TOD Implementation Program funded by VMT-mitigation fees.",
+    "form": "Legacy: permanent loan for rental housing plus infrastructure grants to localities/transit agencies. 2026: repayable or forgivable loans plus related-infrastructure grants.",
+    "loan_terms": "Legacy loans follow MHP terms (3% simple, 55 yr, 0.42%/yr payment, residual receipts).",
+    "income_targeting": "At least 15% of units affordable to very-low or low income; Assisted Units at or below 60% AMI (rent 30% of 60% AMI).",
+    "populations": "None required.",
+    "affordability_years": "55",
+    "limits": "Round 4 (2020): loan up to $10M; infrastructure grant up to $5M; $15M total per project. 2026 round limits set in NOFA.",
+    "eligibility": "Within a quarter mile of a qualifying transit station; minimum net density. 2026: project must be in a location-efficient / low-VMT area.",
+    "stacking": "Round 4 barred stacking several HCD funds on the same units; now under MFSN and HCD stacking memo.",
+    "how_awarded": "Was in MFSN rounds (TOD funds may augment Round 3); 2026 AB 130 program awards through its own NOFA.",
+    "latest_round": "2026 TOD Guidelines (Jun 30, 2026); TOD Round 4 Guidelines (Apr 30, 2020).",
+    "source_urls": [
+      "https://www.hcd.ca.gov/grants-funding/active-funding/docs/TOD-Guidelines-4-30-2020.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/2026-tod-guidelines-admin-memo.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/2026-tod-draft-guidelines.pdf",
+      "https://www.hcd.ca.gov/sites/default/files/docs/grants-and-funding/supernofa/2025-mfsn-round-3-nofa.pdf"
+    ],
+    "as_of": "2026-06-30",
+    "confidence": "medium"
+  }
+}
