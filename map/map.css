@@ -36,3 +36,22 @@ details.sec > summary .muted { font-weight: 400; font-size: 12px; }
 .sec-body tr.dim td { color: var(--muted); }
 .sec-body td.wrap { white-space: normal; }
 .detail .callout { background: none; border: 0; padding: 0; margin-top: 14px; }
+
+/* Soft funding near here */
+.sf-scope { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 8px; }
+.sf-scope .tab { font-size: 12px; padding: 3px 8px; }
+.sf-scope .tab:disabled { opacity: .45; cursor: default; }
+.sf-head, details.prog > summary { display: grid; grid-template-columns: 1fr 52px 62px 62px; gap: 6px; align-items: baseline; }
+.sf-head { font-size: 11px; color: var(--muted); padding: 0 0 4px 14px; border-bottom: 1px solid var(--line); }
+details.prog { border: 0; border-bottom: 1px solid #f0f2f5; padding: 0; }
+details.prog > summary { list-style: none; font-weight: 400; font-size: 12.5px; padding: 6px 0 6px 14px; position: relative; }
+details.prog > summary::-webkit-details-marker { display: none; }
+details.prog > summary::before { content: '›'; position: absolute; left: 2px; top: 5px; color: var(--muted); transition: transform .12s; }
+details.prog[open] > summary::before { transform: rotate(90deg); }
+details.prog > summary .pn { font-weight: 600; min-width: 0; }
+details.prog > summary small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+details.prog > summary .num small { font-size: 10.5px; }
+.sf-deals { width: 100%; margin: 0 0 8px 14px; width: calc(100% - 14px); }
+.sf-deals td { vertical-align: top; }
+.sf-won { color: #157347; }
+.sf-lost { color: var(--muted); }
