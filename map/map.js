@@ -32,11 +32,12 @@ const loadJs = (src, key) => new Promise((res, rej) => {
 // Paths are relative to index.html at the site root (never '../'), so the map also works when another site proxies the folder.
 // safmr.js is optional: without it the map works and the SAFMR columns and panel section are left out.
 Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc.js?v=1', 'RS_LIHTC'),
-  loadJs('screener/safmr.js?v=2', 'RS_SAFMR').catch(() => null), loadJs('map/rents.js?v=1', 'HAP_RENTS').catch(() => null)])
-  .then(([h, l, f, r]) => { start(h, l, f, r); $('#loading').remove(); })
+  loadJs('screener/safmr.js?v=2', 'RS_SAFMR').catch(() => null), loadJs('map/rents.js?v=1', 'HAP_RENTS').catch(() => null),
+  loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null)])
+  .then(([h, l, f, r, m]) => { start(h, l, f, r, m); $('#loading').remove(); })
   .catch(() => { $('#loading div').innerHTML = 'The HUD and LIHTC files did not load.<small>Check the connection and reload the page.</small>'; });
 
-function start(HUD, LIH, SAF, RENT) {
+function start(HUD, LIH, SAF, RENT, MT) {
   /* ---------- Small Area FMRs by ZIP (safmr.js): Z[zip] = [area index, FY27 0-4BR, FY26 0-4BR] ---------- */
   const SZ = SAF ? SAF.Z : {}, SA = SAF ? SAF.A : [], BRS = ['0BR', '1BR', '2BR', '3BR', '4BR'];
   const zip5 = z => { if (typeof z === 'number') return String(z).padStart(5, '0'); const m = String(z || '').trim().match(/^\d{5}/); return m ? m[0] : null; };
@@ -59,6 +60,19 @@ function start(HUD, LIH, SAF, RENT) {
   }
   const pctF = e => (e._pf === undefined ? (e._pf = rentPct(e, fmrAt)) : e._pf);
   const pctS = e => (e._ps === undefined ? (e._ps = rentPct(e, safAt)) : e._ps);
+  /* ---------- LIHTC 60% AMI max gross rent by HUD area (mtsp.js, aligned to safmr.js areas) ---------- */
+  // HERA Special limits apply to projects placed in service by 2008 in the areas HUD names; HC holds the few
+  // areas whose HERA limits differ by county.
+  const heraOk = e => !!(e.lih && e.lih[7] && e.lih[7] <= 2008);
+  const ctyKey = e => e.st + '|' + String(e.county || '').toLowerCase().replace(/\s+(county|parish|borough|census area|municipio)$/, '');
+  function m60Row(e) {
+    const r = MT && safRow(e); if (!r || !MT.M[r[0]]) return null;
+    return { reg: MT.M[r[0]], hera: (e.county && MT.HC[ctyKey(e)]) || MT.H[r[0]] || null };
+  }
+  const m60Arr = e => { const m = m60Row(e); if (!m) return null; return m.hera && heraOk(e) ? m.reg.map((v, i) => Math.max(v, m.hera[i])) : m.reg; };
+  const m60At = (e, b) => { const a = m60Arr(e); return !a ? null : b <= 5 ? a[b] : a[5] * (1 + 0.15 * (b - 5)); };
+  const pctM = e => (e._pm === undefined ? (e._pm = rentPct(e, m60At)) : e._pm);
+  const MFY = MT ? MT.meta.fy : '';
   const usd = v => !ok(v) ? '–' : '$' + Math.round(v).toLocaleString('en-US');
   // One entry per place, keyed by HUD property id (LIHTC-only projects: "L:" + LIHTC id). A LIHTC project matched to a
   // HUD property is the same entry as that property.
@@ -154,8 +168,12 @@ function start(HUD, LIH, SAF, RENT) {
     ...(SAF ? [
       C('pf', '% FMR', r => pctF(r.e), { num: 1, f: r => pct(pctF(r.e)), tip: "Current HUD contract gross rent (rent + utility allowance) as a % of FY2027 area FMR, unit-weighted across the building's bedroom sizes" }),
       C('ps', '% SAFMR', r => pctS(r.e), { num: 1, f: r => pct(pctS(r.e)), tip: "Current HUD contract gross rent as a % of the FY2027 Small Area FMR for the building's ZIP, unit-weighted across its bedroom sizes" }),
+      ...(MT ? [C('pm', '% 60% max', r => pctM(r.e), { num: 1, f: r => pct(pctM(r.e)), tip: `Current HUD contract gross rent as a % of the FY${MFY} LIHTC 60% AMI maximum gross rent (HUD MTSP limits) for the building's HUD area, unit-weighted across its bedroom sizes` })] : []),
       C('saf', 'FY27 SAFMR', r => saf27(r.e, S.br), { num: 1, f: r => usd(saf27(r.e, S.br)), tf: () => `SAFMR ${BRS[S.br]}`, tip: "HUD FY2027 Small Area FMR (gross rent) for the place's ZIP, at the bedroom size picked above the table" }),
       C('saf150', '150% SAFMR', r => x150(saf27(r.e, S.br)), { num: 1, f: r => usd(x150(saf27(r.e, S.br))), tf: () => `150% SAFMR ${BRS[S.br]}`, tip: '150% of the FY2027 SAFMR at the bedroom size picked above the table' }),
+    ] : []),
+    ...(SAF && MT ? [
+      C('m60', '60% max rent', r => m60At(r.e, S.br), { num: 1, f: r => usd(m60At(r.e, S.br)), tf: () => `60% max ${BRS[S.br]}`, tip: `FY${MFY} LIHTC 60% AMI maximum gross rent at the bedroom size picked above the table (HERA Special limits for projects placed in service by 2008 where HUD publishes them)` }),
     ] : []),
     C('lih', 'LIHTC', r => r.e.lih ? r.e.lih[7] : null, { f: r => esc(lihTxt(r.e.lih)), tip: 'Placed-in-service year and credit type (HUD LIHTC database and state award lists)' }),
     C('liu', 'Low-income units', r => r.e.lih ? r.e.lih[6] : null, { num: 1, f: r => int(r.e.lih && r.e.lih[6]) }),
@@ -169,9 +187,9 @@ function start(HUD, LIH, SAF, RENT) {
     C('id', 'ID', r => r.e.id || r.e.lihId, { tip: 'HUD property ID, else the LIHTC id' }),
   ];
   // Columns shown by default; the rest are one click away under "Columns" and always in the CSV.
-  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'saf150', 'ov', 'spon'];
+  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'pm', 'saf150', 'ov', 'spon'];
   let SHOWCOL = new Set(DEF_COLS);
-  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) SHOWCOL = new Set(['name', ...v]); } catch (_) { /* private mode */ }
+  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.pm')) { SHOWCOL.add('pm'); localStorage.setItem('hap.cols.pm', '1'); } } } catch (_) { /* private mode */ }
   const visCols = () => COLS.filter(c => SHOWCOL.has(c.k));
   const VIEWS = { near: { rows: () => NEAR, get cols() { return visCols(); } }, view: { rows: () => INVIEW, get cols() { return visCols().filter(c => c.k !== 'd' || S.ctr); } } };
   const ttl = c => c.tf ? c.tf() : c.t;
@@ -379,26 +397,29 @@ function start(HUD, LIH, SAF, RENT) {
   const sec = (title, body) => `<details class="sec"><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
   const bedLine = (lbl, f) => `<tr><td>${lbl}</td>${BRS.map((_, i) => `<td class="num">${f(i)}</td>`).join('')}</tr>`;
   const bedHead = `<thead><tr><th></th>${BRS.map(b => `<th class="num">${b}</th>`).join('')}</tr></thead>`;
+  const m60Note = e => { const m = m60Row(e); if (!m) return ''; return ` LIHTC 60% max: FY${MFY} HUD MTSP limits, 30% of the 60% AMI income limit at 1.5 persons per bedroom; a gross rent cap (tenant rent plus utility allowance)${m.hera && heraOk(e) ? '; HERA Special limits used (placed in service by 2008)' : ''}.`; };
   function rentsHtml(e) {
     if (!SAF) return '';
     const rows = e.id && RT[e.id], sr = safRow(e), z = zip5(e.zip);
     if (!sr) return z ? `<p class="hint">HUD publishes no FMR or SAFMR for ZIP ${esc(z)}.</p>` : '';
     const area = SA[sr[0]] || '';
     if (rows && rows.length) {
-      let U = 0, G = 0, F = 0, Sm = 0, anyEst = false;
+      let U = 0, G = 0, F = 0, Sm = 0, Um = 0, Gm = 0, Mm = 0, anyEst = false;
       const body = rows.map(([b, u, g, est]) => {
         const f = fmrAt(e, b), sm = safAt(e, b); anyEst = anyEst || !!est;
         if (ok(f) && ok(sm)) { U += u; G += u * g; F += u * f; Sm += u * sm; }
+        const m6 = m60At(e, b); if (ok(m6) && ok(g)) { Um += u; Gm += u * g; Mm += u * m6; }
         return `<tr><td>${BRL(b)}</td><td class="num">${int(u)}</td><td class="num">${usd(g)}${est ? '<sup class="est" title="HUD estimate: no reported rent">e</sup>' : ''}</td>` +
-          `<td class="num">${pct(ok(f) ? g / f : null)}</td><td class="num">${pct(ok(sm) ? g / sm : null)}</td><td class="num">${usd(x150(sm))}</td></tr>`;
+          `<td class="num">${pct(ok(f) ? g / f : null)}</td><td class="num">${pct(ok(sm) ? g / sm : null)}</td>${MT ? `<td class="num">${pct(ok(m6) ? g / m6 : null)}</td>` : ''}<td class="num">${usd(x150(sm))}</td></tr>`;
       }).join('');
-      const tot = rows.length > 1 && U ? `<tr class="tot"><td>All</td><td class="num">${int(U)}</td><td class="num">${usd(G / U)}</td><td class="num">${pct(G / F)}</td><td class="num">${pct(G / Sm)}</td><td></td></tr>` : '';
-      return `<h3>Rents vs. FMR</h3><table class="mini rentvs"><thead><tr><th></th><th class="num">Units</th><th class="num">Gross</th><th class="num">% FMR</th><th class="num">% SAFMR</th><th class="num">150% SAFMR</th></tr></thead><tbody>${body}${tot}</tbody></table>` +
-        `<p class="hint">Current HUD contract rent + utility allowance${RENT && RENT.meta.rent_file ? ` (HUD rent file, ${esc(RENT.meta.rent_file)})` : ''}${anyEst ? '; <sup class="est">e</sup> = HUD estimate' : ''}. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.</p>`;
+      const tot = rows.length > 1 && U ? `<tr class="tot"><td>All</td><td class="num">${int(U)}</td><td class="num">${usd(G / U)}</td><td class="num">${pct(G / F)}</td><td class="num">${pct(G / Sm)}</td>${MT ? `<td class="num">${pct(Mm ? Gm / Mm : null)}</td>` : ''}<td></td></tr>` : '';
+      return `<h3>Rents vs. FMR</h3><table class="mini rentvs"><thead><tr><th></th><th class="num">Units</th><th class="num">Gross</th><th class="num">% FMR</th><th class="num">% SAFMR</th>${MT ? '<th class="num" title="% of the LIHTC 60% AMI max gross rent">% 60% max</th>' : ''}<th class="num">150% SAFMR</th></tr></thead><tbody>${body}${tot}</tbody></table>` +
+        `<p class="hint">Current HUD contract rent + utility allowance${RENT && RENT.meta.rent_file ? ` (HUD rent file, ${esc(RENT.meta.rent_file)})` : ''}${anyEst ? '; <sup class="est">e</sup> = HUD estimate' : ''}. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.${m60Note(e)}</p>`;
     }
     return `<h3>FMR &amp; SAFMR <span class="muted">· no HUD contract rents on file</span></h3><table class="mini rentvs">${bedHead}<tbody>` +
       bedLine('FY27 FMR', i => usd(fmrAt(e, i))) + bedLine('FY27 SAFMR', i => usd(sr[1 + i])) + bedLine('150% SAFMR', i => usd(x150(sr[1 + i]))) +
-      `</tbody></table><p class="hint">Gross rents. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.</p>`;
+      (MT ? bedLine(`LIHTC 60% max`, i => usd(m60At(e, i))) : '') +
+      `</tbody></table><p class="hint">Gross rents. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.${m60Note(e)}</p>`;
   }
   function fmrDetailHtml(e, hasRents) {
     const sr = safRow(e); if (!sr || !hasRents) return '';
@@ -406,6 +427,7 @@ function start(HUD, LIH, SAF, RENT) {
     return sec('FMR &amp; SAFMR by bedroom', `<table class="mini">${bedHead}<tbody>` +
       bedLine('FY27 area FMR', i => usd(fmrAt(e, i))) + bedLine('FY27 SAFMR', i => usd(sr[1 + i])) + bedLine('<b>150% SAFMR</b>', i => `<b>${usd(x150(sr[1 + i]))}</b>`) +
       bedLine('FY26 SAFMR', i => usd(sr[6 + i])) + bedLine('SAFMR change', chg) +
+      (m60Row(e) ? bedLine(`LIHTC 60% max <span class="muted">FY${MFY}</span>`, i => usd(m60Row(e).reg[i])) + (m60Row(e).hera ? bedLine(`HERA Special 60%${heraOk(e) ? '' : ' <span class="muted">(PIS by 2008 only)</span>'}`, i => usd(m60Row(e).hera[i])) : '') : '') +
       `</tbody></table><p class="hint">${esc(SA[sr[0]] || '')} · ZIP ${esc(zip5(e.zip))}. Gross rents; FY2027 took effect October 1, 2026.</p>`);
   }
   const contact = c => !c ? '' : [c[0] && `<b>${esc(c[0])}</b>${c[1] ? ` <span class="muted">· ${esc(c[1])}</span>` : ''}`, c[2] && esc(c[2]),
