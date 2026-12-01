@@ -550,6 +550,27 @@ function start(HUD, LIH, SAF, RENT, MT) {
     x += `<p class="hint">${nProj(deals)} projects (${deals.length} CTCAC applications), ${nProj(deals.filter(won))} funded. A project that applied in several rounds is counted once, at its funded application if any. Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report). Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.</p>`;
     return sec('Soft funding near here <span class="muted">· California tax-credit deals</span>', x);
   }
+  /* ---------- private overlay: Freddie Mac ML loans, on localhost only ----------
+     map/private/freddie.js is built from licensed MSIA files and git-ignored; the public site never requests it. */
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  let FRED = null;
+  if (LOCAL) loadJs('map/private/freddie.js?r=' + Date.now(), 'HAP_FREDDIE').then(x => { FRED = x; if (S.selE) renderDetail(S.selE); }).catch(() => null);
+  const PAYST = { 0: 'Current', A: 'In grace period', B: 'Late, under 30 days', 1: '30-59 days late', 2: '60-89 days late', 3: '90+ days late', 4: 'Matured, balloon', 5: 'Matured, non-performing', 6: 'Matured, performing' };
+  function freddieHtml(e) {
+    const L = FRED && FRED.K[e.key]; if (!L) return '';
+    const x = L.map(([deal, loan, prop, units, bal, rate, mat, noi, dscr, finAsOf, val, valDate, st, asOf, nProps]) =>
+      `<table class="mini"><tbody>` +
+      `<tr><td>Deal · loan</td><td class="num">${esc(deal)} · ${esc(loan)}</td></tr>` +
+      (prop ? `<tr><td>Freddie name</td><td class="num">${esc(prop)}${ok(units) ? ` · ${int(units)} units` : ''}</td></tr>` : '') +
+      `<tr><td>Balance</td><td class="num"><b>${usd(bal)}</b>${nProps > 1 ? `<div class="muted">loan covers ${nProps} properties</div>` : ''}</td></tr>` +
+      `<tr><td>Rate</td><td class="num">${ok(rate) ? (rate * 100).toFixed(2) + '%' : '–'}</td></tr>` +
+      `<tr><td>Maturity</td><td class="num">${esc(mat || '–')}</td></tr>` +
+      `<tr><td>NOI · DSCR${nProps > 1 ? ' <span class="muted">(whole loan)</span>' : ''}</td><td class="num">${usd(noi)} · ${ok(dscr) ? dscr.toFixed(2) + 'x' : '–'}${finAsOf ? `<div class="muted">fiscal year ending ${esc(finAsOf)}</div>` : ''}</td></tr>` +
+      `<tr><td>Value at contribution</td><td class="num">${usd(val)}${valDate ? `<div class="muted">${esc(valDate)}</div>` : ''}</td></tr>` +
+      `<tr><td>Payment status</td><td class="num">${esc(PAYST[st] || st || '–')}</td></tr>` +
+      `</tbody></table><p class="hint">Freddie Mac ${esc(deal)} investor report, distribution ${esc(asOf || '')}.</p>`).join('');
+    return sec(`Freddie Mac loan <span class="muted">· private, this computer only</span>`, x);
+  }
   function renderDetail(e) {
     const h = e.h, q = e.lih;
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -568,7 +589,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     x += '</dl>';
     const d = detOf(e), pending = !d && e.hud && e.st && !DETFAIL.has(e.st);
     if (!e.pin) x += rentsHtml(e);
-    x += softHtml(e);
+    x += freddieHtml(e) + softHtml(e);
     if (!e.pin) x += fmrDetailHtml(e, !!(e.id && RT[e.id])) + moreHtml(d, pending);
     if (e.approx) x += '<p class="note">Location approximate (ZIP or area centre), so distances are rough.</p>';
     const isCtr = S.ctr && S.ctr.key === e.key;
