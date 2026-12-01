@@ -1,6 +1,7 @@
-/* HAPster, the HUD + LIHTC map (lihtc.html at the site root): every located HUD multifamily property and every LIHTC project on
-   one map, with the same layers, search, area radius and detail panel as the rent screener (screener/), minus the rent
-   studies, estimates and password. Data: screener/hud_all.js, screener/lihtc.js, screener/zones.js (public HUD data). */
+/* HAPster (index.html at the site root): the one public map. Every located HUD multifamily property and every LIHTC project,
+   with current HUD contract rents as % of FY2027 FMR and SAFMR. It replaced the separate contract rent map on 2026-12-01.
+   Data (public HUD data): screener/hud_all.js, screener/lihtc.js, screener/zones.js, screener/safmr.js, map/rents.js,
+   and map/detail/<ST>.js (contracts, contacts, FHA loans, LIHTC records; loaded when a property in that state is opened). */
 (function () {
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
@@ -28,19 +29,36 @@ const loadJs = (src, key) => new Promise((res, rej) => {
   const el = document.createElement('script'); el.src = src;
   el.onload = () => (window[key] ? res(window[key]) : rej(new Error('empty'))); el.onerror = rej; document.head.appendChild(el);
 });
-// Paths are relative to lihtc.html at the site root (never '../'), so the map also works when another site proxies the folder.
+// Paths are relative to index.html at the site root (never '../'), so the map also works when another site proxies the folder.
 // safmr.js is optional: without it the map works and the SAFMR columns and panel section are left out.
-Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc.js?v=1', 'RS_LIHTC'), loadJs('screener/safmr.js?v=1', 'RS_SAFMR').catch(() => null)])
-  .then(([h, l, f]) => { start(h, l, f); $('#loading').remove(); })
+Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc.js?v=1', 'RS_LIHTC'),
+  loadJs('screener/safmr.js?v=2', 'RS_SAFMR').catch(() => null), loadJs('map/rents.js?v=1', 'HAP_RENTS').catch(() => null)])
+  .then(([h, l, f, r]) => { start(h, l, f, r); $('#loading').remove(); })
   .catch(() => { $('#loading div').innerHTML = 'The HUD and LIHTC files did not load.<small>Check the connection and reload the page.</small>'; });
 
-function start(HUD, LIH, SAF) {
+function start(HUD, LIH, SAF, RENT) {
   /* ---------- Small Area FMRs by ZIP (safmr.js): Z[zip] = [area index, FY27 0-4BR, FY26 0-4BR] ---------- */
   const SZ = SAF ? SAF.Z : {}, SA = SAF ? SAF.A : [], BRS = ['0BR', '1BR', '2BR', '3BR', '4BR'];
   const zip5 = z => { if (typeof z === 'number') return String(z).padStart(5, '0'); const m = String(z || '').trim().match(/^\d{5}/); return m ? m[0] : null; };
   const safRow = e => (e && !e.pin && zip5(e.zip) && SZ[zip5(e.zip)]) || null;
   const saf27 = (e, b) => { const r = safRow(e); return r ? r[1 + b] : null; };
   const x150 = v => ok(v) ? v * 1.5 : null;
+  // FY27 area FMR for the ZIP's HUD area. HUD prices 5+ bedrooms off the 4BR figure (+15% per extra bedroom).
+  const bigBr = (arr, b) => !arr ? null : b <= 4 ? arr[b] : ok(arr[4]) ? arr[4] * (1 + 0.15 * (b - 4)) : null;
+  const fmrAt = (e, b) => { const r = safRow(e); return r ? bigBr(SAF.AF && SAF.AF[r[0]], b) : null; };
+  const safAt = (e, b) => { const r = safRow(e); return r ? bigBr(r.slice(1, 6), b) : null; };
+  const pct = v => !ok(v) ? '–' : Math.round(v * 100) + '%';
+  /* ---------- current HUD contract rents (rents.js): R[hud id] = [[bedrooms, units, gross rent, estimate], ...] ---------- */
+  const RT = RENT ? RENT.R : {};
+  // Unit-weighted gross rent over unit-weighted FMR (or SAFMR) for the bedroom mix: one number per building.
+  function rentPct(e, at) {
+    const rows = e.id && RT[e.id]; if (!rows) return null;
+    let g = 0, f = 0;
+    for (const [b, u, gross] of rows) { const m = at(e, b); if (ok(m) && ok(gross)) { g += u * gross; f += u * m; } }
+    return f ? g / f : null;
+  }
+  const pctF = e => (e._pf === undefined ? (e._pf = rentPct(e, fmrAt)) : e._pf);
+  const pctS = e => (e._ps === undefined ? (e._ps = rentPct(e, safAt)) : e._ps);
   const usd = v => !ok(v) ? '–' : '$' + Math.round(v).toLocaleString('en-US');
   // One entry per place, keyed by HUD property id (LIHTC-only projects: "L:" + LIHTC id). A LIHTC project matched to a
   // HUD property is the same entry as that property.
@@ -134,7 +152,9 @@ function start(HUD, LIH, SAF) {
     C('d', 'Mi', r => r.d, { num: 1, f: r => mi(r.d), tip: 'Straight-line miles from the center of the area' }),
     C('units', 'Units', r => r.e.units, { num: 1, f: r => int(r.e.units), tip: 'Total units (HUD property file, else the LIHTC record)' }),
     ...(SAF ? [
-      C('saf', 'FY27 SAFMR', r => saf27(r.e, S.br), { num: 1, f: r => usd(saf27(r.e, S.br)), tf: () => `FY27 SAFMR ${BRS[S.br]}`, tip: "HUD FY2027 Small Area FMR (gross rent) for the place's ZIP, at the bedroom size picked above the table" }),
+      C('pf', '% FMR', r => pctF(r.e), { num: 1, f: r => pct(pctF(r.e)), tip: "Current HUD contract gross rent (rent + utility allowance) as a % of FY2027 area FMR, unit-weighted across the building's bedroom sizes" }),
+      C('ps', '% SAFMR', r => pctS(r.e), { num: 1, f: r => pct(pctS(r.e)), tip: "Current HUD contract gross rent as a % of the FY2027 Small Area FMR for the building's ZIP, unit-weighted across its bedroom sizes" }),
+      C('saf', 'FY27 SAFMR', r => saf27(r.e, S.br), { num: 1, f: r => usd(saf27(r.e, S.br)), tf: () => `SAFMR ${BRS[S.br]}`, tip: "HUD FY2027 Small Area FMR (gross rent) for the place's ZIP, at the bedroom size picked above the table" }),
       C('saf150', '150% SAFMR', r => x150(saf27(r.e, S.br)), { num: 1, f: r => usd(x150(saf27(r.e, S.br))), tf: () => `150% SAFMR ${BRS[S.br]}`, tip: '150% of the FY2027 SAFMR at the bedroom size picked above the table' }),
     ] : []),
     C('lih', 'LIHTC', r => r.e.lih ? r.e.lih[7] : null, { f: r => esc(lihTxt(r.e.lih)), tip: 'Placed-in-service year and credit type (HUD LIHTC database and state award lists)' }),
@@ -148,9 +168,29 @@ function start(HUD, LIH, SAF) {
     C('mgmt', 'Management agent', r => r.e.mgmt),
     C('id', 'ID', r => r.e.id || r.e.lihId, { tip: 'HUD property ID, else the LIHTC id' }),
   ];
-  const VIEWS = { near: { rows: () => NEAR, cols: COLS }, view: { rows: () => INVIEW, cols: COLS.filter(c => c.k !== 'd' || S.ctr) } };
+  // Columns shown by default; the rest are one click away under "Columns" and always in the CSV.
+  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'saf150', 'ov', 'spon'];
+  let SHOWCOL = new Set(DEF_COLS);
+  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) SHOWCOL = new Set(['name', ...v]); } catch (_) { /* private mode */ }
+  const visCols = () => COLS.filter(c => SHOWCOL.has(c.k));
+  const VIEWS = { near: { rows: () => NEAR, get cols() { return visCols(); } }, view: { rows: () => INVIEW, get cols() { return visCols().filter(c => c.k !== 'd' || S.ctr); } } };
   const ttl = c => c.tf ? c.tf() : c.t;
-  const colOf = (V, k) => V.cols.find(c => c.k === k) || V.cols[0];
+  const colOf = (V, k) => V.cols.find(c => c.k === k) || COLS.find(c => c.k === k) || V.cols[0];
+  const colBtn = $('#colBtn'), colPop = $('#colPop');
+  function saveCols() { try { localStorage.setItem('hap.cols', JSON.stringify([...SHOWCOL])); } catch (_) { /* private mode */ } }
+  function renderColPop() {
+    colPop.innerHTML = COLS.filter(c => c.k !== 'name').map(c => `<label class="chk"><input type="checkbox" value="${c.k}"${SHOWCOL.has(c.k) ? ' checked' : ''}> ${esc(ttl(c))}</label>`).join('') +
+      '<div class="colpop-foot"><button class="link" data-cols="def">Back to default columns</button></div>';
+  }
+  if (colBtn && colPop) {
+    colBtn.addEventListener('click', e => { e.stopPropagation(); if (colPop.hidden) renderColPop(); colPop.hidden = !colPop.hidden; colBtn.setAttribute('aria-expanded', String(!colPop.hidden)); });
+    colPop.addEventListener('click', e => {
+      e.stopPropagation();
+      if (e.target.dataset.cols === 'def') { SHOWCOL = new Set(DEF_COLS); saveCols(); renderColPop(); renderTable(); }
+    });
+    colPop.addEventListener('change', e => { const k = e.target.value; if (e.target.checked) SHOWCOL.add(k); else SHOWCOL.delete(k); saveCols(); renderTable(); });
+    document.addEventListener('click', () => { colPop.hidden = true; colBtn.setAttribute('aria-expanded', 'false'); });
+  }
   function sorted() {
     const V = VIEWS[S.view], so = S.sort[S.view], col = colOf(V, so.i);
     const empty = x => x == null || x === '' || (typeof x === 'number' && !isFinite(x));
@@ -316,50 +356,109 @@ function start(HUD, LIH, SAF) {
     $$('#ctbl tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.id === e.key));
     if (!fromTable) { const tr = $$('#ctbl tbody tr').find(tr => tr.dataset.id === e.key); if (tr) tr.scrollIntoView({ block: 'nearest' }); }
     renderDetail(e);
+    $('.detail-scroll').scrollTop = 0;
     // Frame the place and the radius circle, keeping clear of the detail panel that covers the map's right side.
     const padR = Math.min($('#detail').offsetWidth, $('#map').offsetWidth * 0.7) + 20, pts = [[e.lat, e.lon]];
     if (S.ctr) { const c = L.latLng(S.ctr.lat, S.ctr.lon).toBounds(S.radius * 1609.344 * 2); pts.push(c.getSouthWest(), c.getNorthEast()); }
     map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [20, 20], paddingBottomRight: [padR, 20], maxZoom: 15 });
     drawDots();
   }
+  /* ---------- detail panel ---------- */
+  // Per-state detail (contracts with every rent line, contacts, FHA loans, LIHTC records), loaded on first use.
+  const DET = {}, DETFAIL = new Set();
+  const detOf = e => (e.hud && e.st && window.HAP_DETAIL && window.HAP_DETAIL[e.st]) ? (window.HAP_DETAIL[e.st][e.id] || { c: [], f: [], l: [] }) : null;
+  function detailFor(st) {
+    if (!DET[st]) DET[st] = new Promise(res => {
+      const el = document.createElement('script'); el.src = `map/detail/${encodeURIComponent(st)}.js?v=1`;
+      el.onload = () => res(true); el.onerror = () => { DETFAIL.add(st); res(false); };
+      document.head.appendChild(el);
+    });
+    return DET[st];
+  }
+  const BRL = b => b === 0 ? 'Studio' : `${b} BR`;
+  const sec = (title, body) => `<details class="sec"><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
+  const bedLine = (lbl, f) => `<tr><td>${lbl}</td>${BRS.map((_, i) => `<td class="num">${f(i)}</td>`).join('')}</tr>`;
+  const bedHead = `<thead><tr><th></th>${BRS.map(b => `<th class="num">${b}</th>`).join('')}</tr></thead>`;
+  function rentsHtml(e) {
+    if (!SAF) return '';
+    const rows = e.id && RT[e.id], sr = safRow(e), z = zip5(e.zip);
+    if (!sr) return z ? `<p class="hint">HUD publishes no FMR or SAFMR for ZIP ${esc(z)}.</p>` : '';
+    const area = SA[sr[0]] || '';
+    if (rows && rows.length) {
+      let U = 0, G = 0, F = 0, Sm = 0, anyEst = false;
+      const body = rows.map(([b, u, g, est]) => {
+        const f = fmrAt(e, b), sm = safAt(e, b); anyEst = anyEst || !!est;
+        if (ok(f) && ok(sm)) { U += u; G += u * g; F += u * f; Sm += u * sm; }
+        return `<tr><td>${BRL(b)}</td><td class="num">${int(u)}</td><td class="num">${usd(g)}${est ? '<sup class="est" title="HUD estimate: no reported rent">e</sup>' : ''}</td>` +
+          `<td class="num">${pct(ok(f) ? g / f : null)}</td><td class="num">${pct(ok(sm) ? g / sm : null)}</td><td class="num">${usd(x150(sm))}</td></tr>`;
+      }).join('');
+      const tot = rows.length > 1 && U ? `<tr class="tot"><td>All</td><td class="num">${int(U)}</td><td class="num">${usd(G / U)}</td><td class="num">${pct(G / F)}</td><td class="num">${pct(G / Sm)}</td><td></td></tr>` : '';
+      return `<h3>Rents vs. FMR</h3><table class="mini rentvs"><thead><tr><th></th><th class="num">Units</th><th class="num">Gross</th><th class="num">% FMR</th><th class="num">% SAFMR</th><th class="num">150% SAFMR</th></tr></thead><tbody>${body}${tot}</tbody></table>` +
+        `<p class="hint">Current HUD contract rent + utility allowance${RENT && RENT.meta.rent_file ? ` (HUD rent file, ${esc(RENT.meta.rent_file)})` : ''}${anyEst ? '; <sup class="est">e</sup> = HUD estimate' : ''}. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.</p>`;
+    }
+    return `<h3>FMR &amp; SAFMR <span class="muted">· no HUD contract rents on file</span></h3><table class="mini rentvs">${bedHead}<tbody>` +
+      bedLine('FY27 FMR', i => usd(fmrAt(e, i))) + bedLine('FY27 SAFMR', i => usd(sr[1 + i])) + bedLine('150% SAFMR', i => usd(x150(sr[1 + i]))) +
+      `</tbody></table><p class="hint">Gross rents. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.</p>`;
+  }
+  function fmrDetailHtml(e, hasRents) {
+    const sr = safRow(e); if (!sr || !hasRents) return '';
+    const chg = i => ok(sr[1 + i]) && ok(sr[6 + i]) && sr[6 + i] ? `${((sr[1 + i] / sr[6 + i] - 1) * 100).toFixed(1)}%` : '–';
+    return sec('FMR &amp; SAFMR by bedroom', `<table class="mini">${bedHead}<tbody>` +
+      bedLine('FY27 area FMR', i => usd(fmrAt(e, i))) + bedLine('FY27 SAFMR', i => usd(sr[1 + i])) + bedLine('<b>150% SAFMR</b>', i => `<b>${usd(x150(sr[1 + i]))}</b>`) +
+      bedLine('FY26 SAFMR', i => usd(sr[6 + i])) + bedLine('SAFMR change', chg) +
+      `</tbody></table><p class="hint">${esc(SA[sr[0]] || '')} · ZIP ${esc(zip5(e.zip))}. Gross rents; FY2027 took effect October 1, 2026.</p>`);
+  }
+  const contact = c => !c ? '' : [c[0] && `<b>${esc(c[0])}</b>${c[1] ? ` <span class="muted">· ${esc(c[1])}</span>` : ''}`, c[2] && esc(c[2]),
+    c[3] && `<a href="tel:${esc(String(c[3]).replace(/[^0-9+]/g, ''))}">${esc(c[3])}</a>`, c[4] && `<a href="mailto:${esc(c[4])}">${esc(c[4])}</a>`].filter(Boolean).join('<br>');
+  function moreHtml(d, pending) {
+    if (!d) return pending ? '<p class="hint">Loading contracts, contacts and financing…</p>' : '';
+    let x = '';
+    if (d.c.length) {
+      const act = d.c.filter(c => c[3] === 'Active').length;
+      x += sec(`Contracts <span class="muted">· ${act} active${d.c.length > act ? `, ${d.c.length - act} other` : ''}</span>`, d.c.map(c => {
+        const [no, doc, prog, status, units, eff, curExp, ovExp, ropt, , lines] = c;
+        let t = `<div class="contract"><div class="contract-head"><b>${esc(no)}</b>${doc ? ` <span class="muted">${esc(doc)}</span>` : ''}${status !== 'Active' ? ` <span class="flag">${esc(status || 'status unknown')}</span>` : ''}</div>` +
+          `<div class="muted">${[prog && esc(prog), units != null && `${int(units)} units`, curExp && `term ends ${esc(curExp)}`, ovExp && `overall ${esc(ovExp)}`].filter(Boolean).join(' · ')}</div>` +
+          (ropt ? `<div class="muted">Renewal: ${esc(ropt)}</div>` : '');
+        if (lines.length) t += '<table class="mini"><thead><tr><th></th><th class="num">Units</th><th class="num">Rent</th><th class="num">UA</th><th class="num">Gross</th></tr></thead><tbody>' +
+          lines.map(([b, u, r, ua, g, basis, src]) => `<tr title="${esc(src || '')}"><td>${BRL(b)}</td><td class="num">${int(u)}</td><td class="num">${usd(r)}</td><td class="num">${usd(ua)}</td><td class="num">${usd(g)}${basis === 'E' ? '<sup class="est">e</sup>' : ''}</td></tr>`).join('') + '</tbody></table>';
+        return t + '</div>';
+      }).join(''));
+    }
+    if (d.ow || d.ag) x += sec('Owner &amp; management contacts', `<dl class="kv">${d.ow ? `<dt>Owner</dt><dd>${contact(d.ow)}</dd>` : ''}${d.os ? `<dt>Owner since</dt><dd>${esc(d.os)}</dd>` : ''}${d.ag ? `<dt>Management</dt><dd>${contact(d.ag)}</dd>` : ''}${d.of ? `<dt>HUD office</dt><dd>${esc(d.of)}</dd>` : ''}</dl>` +
+      '<p class="hint">HUD\'s Section 8 property file. The owner is usually a single-asset entity; confirm control with state entity records.</p>');
+    if (d.f.length) x += sec(`FHA financing <span class="muted">· ${d.f.length}</span>`, '<table class="mini"><thead><tr><th>FHA #</th><th>Type</th><th>Matures</th><th class="num">Rate</th><th class="num">Balance</th></tr></thead><tbody>' +
+      d.f.map(([no, type, end, mat, rate, amt, upb, flags]) => `<tr><td>${esc(no)}</td><td class="wrap">${esc(type || '')}${flags ? `<div class="muted">${esc(flags)}</div>` : ''}${end ? `<div class="muted">endorsed ${esc(end)}</div>` : ''}</td><td>${esc(mat || '')}</td><td class="num">${ok(rate) ? (+rate).toFixed(2) + '%' : '–'}</td><td class="num">${usd(upb ?? amt)}</td></tr>`).join('') + '</tbody></table>');
+    if (d.l.length) x += sec(`LIHTC records <span class="muted">· ${d.l.length}</span>`, '<table class="mini"><thead><tr><th>Record</th><th class="num">Alloc.</th><th class="num">PIS</th><th class="num">LI units</th></tr></thead><tbody>' +
+      d.l.map(([proj, where, id, alloc, pis, credit, , , li, , url, tier]) => `<tr${tier === 2 ? ' class="dim"' : ''}><td class="wrap">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(proj || 'LIHTC record')}</a>` : esc(proj || 'LIHTC record')}<div class="muted">${[where && esc(where), id && esc(id), credit && esc(credit), tier === 2 && 'possible match'].filter(Boolean).join(' · ')}</div></td><td class="num">${alloc ?? '–'}</td><td class="num">${pis ?? '–'}</td><td class="num">${int(li)}</td></tr>`).join('') + '</tbody></table>');
+    return x;
+  }
   function renderDetail(e) {
     const h = e.h, q = e.lih;
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const at = e.pin ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}` : where || `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`;
-    let x = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}</div>`;
-    const links = [];
-    if (e.hud && e.id) links.push(`<a href="index.html#sel=${esc(e.id)}" target="_blank" rel="noopener">Open on the contract rent map</a> <span class="muted">(contracts, rents by bedroom, owner contacts, financing)</span>`);
-    if (!e.pin) links.push(`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>`);
-    if (links.length) x += `<p class="links">${links.join(' · ')}</p>`;
+    let x = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}` +
+      (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>';
     x += '<dl class="kv">';
-    if (e.hud) x += `<dt>HUD property ID</dt><dd>${esc(e.id || '–')}</dd>`;
+    if (e.spon >= 0) x += `<dt>Owner group</dt><dd><b>${esc(sponLabel(e.spon))}</b> · ${(SP_N.get(e.spon) || 0).toLocaleString()} properties${S.spon === e.spon ? '' : ` · <button class="link" data-spon="${e.spon}">show all</button>`}</dd>`;
     if (e.owner) x += `<dt>Owner</dt><dd>${esc(e.owner)}</dd>`;
-    if (e.spon >= 0) x += `<dt>Owner group (likely sponsor)</dt><dd><b>${esc(sponLabel(e.spon))}</b> · ${(SP_N.get(e.spon) || 0).toLocaleString()} properties${S.spon === e.spon ? '' : ` · <button class="link" data-spon="${e.spon}">Show this group's whole portfolio</button>`}</dd>`;
-    if (e.mgmt) x += `<dt>Management agent</dt><dd>${esc(e.mgmt)}</dd>`;
-    if (e.units != null) x += `<dt>Units</dt><dd>${int(e.units)}${h && h[10] != null && h[10] !== h[9] ? ` (${int(h[10])} assisted)` : ''}</dd>`;
-    if (h) x += `<dt>HUD category</dt><dd>${esc(h[18] || '–')}</dd><dt>Active HUD contracts</dt><dd>${h[15] ? `${h[15]} (${esc(h[14] || 'type not on file')}) · term ends ${esc(h[16] || '?')} · overall expiration ${esc(h[17] || '?')}` : "None in HUD's active list"}</dd>`;
-    if (e.hud && !h) x += `<dt>HUD files</dt><dd>Property ID ${esc(e.id)} is on this LIHTC record but HUD's files give it no location; shown at the LIHTC address.</dd>`;
-    if (q) x += `<dt>LIHTC</dt><dd>${esc(lihTxt(q))}${q[6] ? ` · ${int(q[6])} low-income units${q[5] ? ` of ${int(q[5])}` : ''}` : ''}${q[14] ? `<div class="subnote">ID ${esc(q[14])}</div>` : ''}</dd>`;
-    if (e.hud && !q) x += '<dt>LIHTC</dt><dd>No LIHTC record matched by address, location or name. That does not prove the property has no tax credits.</dd>';
-    if (ZN && !e.pin) x += `<dt>2027 QCT / DDA</dt><dd>${zoneTxt(e.zone || 0) || 'Neither'}</dd>`;
+    if (e.mgmt) x += `<dt>Management</dt><dd>${esc(e.mgmt)}</dd>`;
+    if (e.units != null) x += `<dt>Units</dt><dd>${int(e.units)}${h && h[10] != null && h[10] !== h[9] ? ` <span class="muted">· ${int(h[10])} assisted</span>` : ''}${q && q[6] ? ` <span class="muted">· ${int(q[6])} LIHTC</span>` : ''}</dd>`;
+    if (h) x += `<dt>HUD contract</dt><dd>${h[15] ? `${esc(h[14] || 'Active')} · overall exp. ${esc(h[17] || '?')}` : '<span class="muted">None active</span>'}</dd>`;
+    if (q) x += `<dt>LIHTC</dt><dd>${esc(lihTxt(q))}</dd>`;
+    if (ZN && !e.pin && e.zone) x += `<dt>2027 QCT/DDA</dt><dd>${zoneTxt(e.zone)}</dd>`;
+    if (e.hud) x += `<dt>HUD ID</dt><dd>${esc(e.id || '–')}</dd>`;
     x += '</dl>';
-    if (SAF && !e.pin) {
-      const sr = safRow(e), z = zip5(e.zip);
-      if (sr) {
-        const row = (lbl, f) => `<tr><td>${lbl}</td>${BRS.map((b, i) => `<td class="num">${f(i)}</td>`).join('')}</tr>`;
-        const chg = i => ok(sr[1 + i]) && ok(sr[6 + i]) && sr[6 + i] ? `${((sr[1 + i] / sr[6 + i] - 1) * 100).toFixed(1)}%` : '–';
-        x += `<h3>Small Area FMR <span class="muted">· ZIP ${esc(z)} · ${esc(SA[sr[0]] || '')}</span></h3>
-          <table class="mini"><thead><tr><th></th>${BRS.map(b => `<th class="num">${b}</th>`).join('')}</tr></thead><tbody>
-          ${row('FY27 SAFMR', i => usd(sr[1 + i]))}${row('<b>150% of FY27</b>', i => `<b>${usd(x150(sr[1 + i]))}</b>`)}${row('FY26 SAFMR', i => usd(sr[6 + i]))}${row('FY26 → FY27', chg)}
-          </tbody></table><p class="hint">HUD Small Area FMRs are gross rents (contract rent plus utility allowance). FY2027 took effect October 1, 2026.</p>`;
-      } else if (z) x += `<h3>Small Area FMR</h3><p class="hint">HUD publishes no SAFMR for ZIP ${esc(z)}.</p>`;
-    }
+    const d = detOf(e), pending = !d && e.hud && e.st && !DETFAIL.has(e.st);
+    if (!e.pin) x += rentsHtml(e) + fmrDetailHtml(e, !!(e.id && RT[e.id])) + moreHtml(d, pending);
     if (e.approx) x += '<p class="note">Location approximate (ZIP or area centre), so distances are rough.</p>';
     const isCtr = S.ctr && S.ctr.key === e.key;
-    if (!isCtr) x += `<div class="callout muted">${e.pin ? 'A point on the map.' : e.lih && !e.hud ? 'LIHTC project, not in HUD\'s Section 8 / multifamily files.' : 'HUD multifamily property.'}<div><button class="btn small" data-center="${esc(e.key)}">List everything within ${S.radius} mi of here</button></div></div>`;
+    if (!isCtr) x += `<div class="callout"><button class="btn small" data-center="${esc(e.key)}">List everything within ${S.radius} mi of here</button></div>`;
+    const open = new Set($$('#detailBody details.sec[open] summary').map(el => el.textContent));
     $('#detailBody').innerHTML = x;
+    $$('#detailBody details.sec').forEach(el => { if (open.has($('summary', el).textContent)) el.open = true; });
     $('#detail').hidden = false;
-    $('.detail-scroll').scrollTop = 0;
+    if (pending) detailFor(e.st).then(() => { if (S.selE === e) renderDetail(e); });
   }
   $('#detailBody').addEventListener('click', ev => {
     const b = ev.target.closest('[data-center]'); if (b) { const e = b.dataset.center === 'pin' ? S.selE : ENT.get(b.dataset.center); if (e) setCenter(e); }
@@ -528,7 +627,7 @@ function start(HUD, LIH, SAF) {
     const V = VIEWS[S.view], rows = sorted();
     const cell = v => { if (v == null || (typeof v === 'number' && !isFinite(v))) return ''; const s = typeof v === 'number' ? String(Math.round(v * 10000) / 10000) : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const safCols = SAF ? BRS.flatMap((b, i) => [C(`saf${i}`, `FY27 SAFMR ${b}`, r => saf27(r.e, i)), C(`saf150_${i}`, `150% SAFMR ${b}`, r => x150(saf27(r.e, i)))]) : [];
-    const cols = [...V.cols.filter(c => c.k !== 'saf' && c.k !== 'saf150'), ...safCols, C('lat', 'Latitude', r => r.e.lat), C('lon', 'Longitude', r => r.e.lon), C('approx', 'Location approximate', r => r.e.approx ? 'Y' : '')];
+    const cols = [...COLS.filter(c => (c.k !== 'd' || S.ctr) && c.k !== 'saf' && c.k !== 'saf150'), ...safCols, C('lat', 'Latitude', r => r.e.lat), C('lon', 'Longitude', r => r.e.lon), C('approx', 'Location approximate', r => r.e.approx ? 'Y' : '')];
     const csv = [cols.map(c => cell(ttl(c))).join(','), ...rows.map(r => cols.map(c => cell(c.v(r))).join(','))].join('\r\n');
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })), download: `hapster-${S.view}-${today}.csv` });
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -538,23 +637,28 @@ function start(HUD, LIH, SAF) {
   const nHud = HUD.P.length, nLih = LIH.P.length, nOn = LIH.meta.on_hud, nOnly = LIH.meta.lihtc_only;
   $('#asof').textContent = `${nHud.toLocaleString()} HUD multifamily properties (HUD files ${HUD.meta.hud_built.slice(0, 10)}) · ${nLih.toLocaleString()} LIHTC projects (${nOn.toLocaleString()} at HUD properties; LIHTC lists built ${LIH.meta.lihtc_built})`;
   $('#aboutBody').innerHTML = `<h2>About HAPster</h2>
-    <p>HAPster is one map of every located HUD multifamily property and every LIHTC project, from public HUD data. It is the same map as the rent screener without the rent studies: no password, and nothing proprietary.</p>
+    <p>HAPster is one map of every located HUD multifamily property and every LIHTC project, with each HUD property's current contract rents against FY2027 FMR and Small Area FMR. Public HUD data only: no password, and nothing proprietary.</p>
     <h3>HUD multifamily properties (slate dots)</h3>
-    <ul><li>${nHud.toLocaleString()} properties from HUD's Multifamily Assistance &amp; Section 8 contract, property and active-portfolio files (published ${esc(HUD.meta.hud_built.slice(0, 10))}), with the owner entity, management agent, unit counts, HUD property category, active contract types and the earliest current-term and overall contract expirations. ${HUD.meta.unlocated_left_out.toLocaleString()} property IDs with no usable location are left out; they are searchable on the <a href="index.html">contract rent map</a>.</li>
+    <ul><li>${nHud.toLocaleString()} properties from HUD's Multifamily Assistance &amp; Section 8 contract, property and active-portfolio files (published ${esc(HUD.meta.hud_built.slice(0, 10))}), with the owner entity, management agent, unit counts, HUD property category, active contract types and the earliest current-term and overall contract expirations. ${HUD.meta.unlocated_left_out.toLocaleString()} property IDs with no usable location are left out (the <a href="classic.html">classic contract rent map</a> still lists them).</li>
       <li>Coordinates come from HUD's <i>Multifamily Properties - Assisted</i> GIS layer; properties it does not locate are placed at their ZIP centroid and drawn hollow ("approximate").</li>
-      <li>Click "Open on the contract rent map" in a property's panel for its contracts, rents by bedroom, utility allowances, owner contacts, FHA financing and LIHTC match details.</li></ul>
+      <li>A property's panel opens with its rents against FMR; below that, sections open for every contract with its rents and utility allowances by bedroom, owner and management contacts, FHA financing and the LIHTC records matched to it.</li></ul>
+    ${RENT ? `<h3>% FMR and % SAFMR</h3>
+    <ul><li>Each HUD property's current gross rent (contract rent plus utility allowance) by bedroom, from its active Section 8 contracts: the rent shown in a verified HUD document when there is one, else HUD's rent file, else HUD's estimate (marked <sup class="est">e</sup>). Several contracts are combined, weighted by units.</li>
+      <li>% FMR divides that rent by the FY2027 FMR for the property's HUD FMR area; % SAFMR divides it by the FY2027 Small Area FMR for its ZIP. For the whole building both are weighted by units across its bedroom sizes. 5+ bedroom units use HUD's rule: the 4BR figure plus 15% per extra bedroom.</li>
+      <li>Over 100% means the contract pays above market as HUD measures it. A Mark-to-Market or rent-comparability study, not this ratio, sets what a renewal can pay.</li></ul>` : ''}
     <h3>LIHTC projects (pink dots)</h3>
     <ul><li>${nLih.toLocaleString()} projects: HUD's LIHTC database (projects placed in service through about 2020–2022) plus state housing-agency award and property lists for newer allocations. ${nOn.toLocaleString()} are matched to a HUD property by address, location and name (high or medium confidence) and drawn as a pink ring on that property's dot; ${nOnly.toLocaleString()} are LIHTC-only. ${LIH.meta.lihtc_only_unlocated.toLocaleString()} LIHTC-only records with no location are left out.</li>
       <li>Units = total units; low-income units = the largest low-income count on the project's records; placed-in-service year and credit type come from its latest allocation. Matching is by address and name, so treat a match as a lead to verify, not a conclusion.</li></ul>
     ${SAF ? `<h3>Small Area FMRs</h3>
-    <ul><li>HUD's FY2027 (effective 2026-10-01) and FY2026 Small Area Fair Market Rents for ${SAF.meta.fy27_zips.toLocaleString()} ZIP codes, joined on each place's ZIP. The table shows the FY2027 SAFMR and 150% of it for the bedroom size picked above the table; a place's panel shows every bedroom size and the change from FY2026; the CSV export carries all bedroom sizes.</li>
+    <ul><li>HUD's FY2027 (effective 2026-10-01) and FY2026 Small Area Fair Market Rents for ${SAF.meta.fy27_zips.toLocaleString()} ZIP codes, joined on each place's ZIP. The 150% SAFMR column (and the SAFMR column under "Columns") use the bedroom size picked above the table; a place's panel shows every bedroom size and the change from FY2026; the CSV export carries all bedroom sizes and every column.</li>
       <li>SAFMRs are gross rents (rent plus utilities). A ZIP that crosses HUD FMR areas uses its first row in HUD's table (those rows carry the same rents).</li></ul>` : ''}
     <h3>2027 QCT / DDA</h3>
     <ul><li>HUD's 2027 Qualified Census Tracts and Difficult Development Areas (effective 2027-01-01), tested point-in-polygon for every place. Turn the polygons on from "On the map"; filter by them in the sidebar.</li></ul>
     <h3>Using the map</h3>
     <ul><li>Search finds any HUD property, LIHTC project, state, ZIP, address (Esri geocoder) or coordinates; "Drop a pin" picks any point. The pick becomes the center of an area, and the Nearby tab lists everything within the radius. The In view tab lists whatever is inside the current map window.</li>
-      <li>Owner group (likely sponsor): HUD owner entities are usually single-asset LLCs or LPs, so they are grouped by a shared organization email domain (free and ISP mail ignored) or, without one, a shared mailing address. Search a sponsor name or email domain (e.g. "mercyhousing") and pick the owner-group result, or open a HUD property and click "Show this group's whole portfolio". It is a lead, not proof of control.</li>
+      <li>Owner group (likely sponsor): HUD owner entities are usually single-asset LLCs or LPs, so they are grouped by a shared organization email domain (free and ISP mail ignored) or, without one, a shared mailing address. Search a sponsor name or email domain (e.g. "mercyhousing") and pick the owner-group result, or open a HUD property and click "show all" next to its owner group. It is a lead, not proof of control.</li>
       <li>The checkboxes at the top left of the map switch the HUD and LIHTC layers on and off; the "Show" filter in the sidebar does the same with finer splits (for example LIHTC projects that are not HUD properties). Both lists follow the layers and filters.</li>
+      <li>"Columns", above the table, adds or hides columns (HUD category, LIHTC year, owner, management agent and more). The choice is remembered in this browser.</li>
       <li>Past ${CAP.toLocaleString()} places in view, the map draws a sample (1 in 2, 1 in 3 …) so the national view still shows the pattern; zoom in to see every place.</li></ul>
     <p class="note">For screening only. HUD and state files lag sales, resyndications and new contracts; verify before relying on any record. Built ${esc(LIH.meta.built)}.</p>`;
   $('#aboutBtn').addEventListener('click', () => $('#about').showModal());

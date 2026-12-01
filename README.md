@@ -1,15 +1,23 @@
-# HUD Contract Rent Map
+# HAPster: HUD and LIHTC map
 
-Search HUD-assisted multifamily properties by name, address, HUD property ID or contract number, or drop a pin.
-Pick a radius to see nearby properties on a map and in a linked table, filter by contract type, program, status,
-renewal option, contract start year and length, overall contract expiration year, ownership date, bedrooms and rent basis, and
-export the results to CSV. The Properties tab sorts by next current and next overall expiration and by "Owned since" (HUD's
-ownership effective date).
+**HAPster** (`index.html`, code in `map/`) is the site's one public map: every located HUD multifamily property and every
+LIHTC project, with HUD / LIHTC / 2027 QCT / DDA layer toggles, search, an area radius with a Nearby list, an In-view list,
+filters and CSV export. Each HUD property shows its current contract gross rent as **% of FY2027 FMR** and **% of FY2027
+SAFMR** (unit-weighted across bedroom sizes), plus 150% of the SAFMR. A "Columns" menu adds the less-used columns. The
+property panel opens with a short rents-vs-FMR table; contracts with every rent line, owner and management contacts, FHA
+financing and matched LIHTC records sit in collapsible sections, loaded per state on demand.
 
-**HAPster**, the HUD + LIHTC map (`lihtc.html`, code in `map/`; `map/` itself redirects there): every located HUD multifamily property and every LIHTC project on one map, with HUD / LIHTC /
-2027 QCT / DDA layer toggles, search, an area radius with a Nearby list, an In-view list, filters and CSV export. It is the
-rent screener's map without the rent studies or the password, built from the screener's public layer files
-(`screener/hud_all.js`, `screener/lihtc.js`, `screener/zones.js`; `python tools/build_screener_layers.py`).
+It replaced the separate contract rent map on 2026-12-01. That map is kept, unlinked, at `classic.html`; `lihtc.html`,
+`map/` and `all.html` redirect to the root and keep any `#sel=<id>` link.
+
+Data files HAPster loads (all public HUD data):
+- `screener/hud_all.js`, `screener/lihtc.js`, `screener/zones.js`: `python tools/build_screener_layers.py`
+- `screener/safmr.js` (FY2027/FY2026 SAFMR by ZIP and FY2027 area FMR): `python -I tools/build_safmr.py WORKBOOK.xlsx`
+- `map/rents.js` and `map/detail/<ST>.js` (split from `assets/hud_data.js`): `python -I tools/build_map_detail.py`,
+  re-run after any rebuild of `assets/hud_data.js`.
+
+The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
+`map/detail/`) is built.
 
 **Data:** HUD Multifamily Assistance & Section 8 Contracts, contract renewal, contract rent / utility allowance and
 property files (HUD publication of 2026-10-06, downloaded 2026-10-27), joined on HUD property ID and contract number.

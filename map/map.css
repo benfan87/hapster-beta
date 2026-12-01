@@ -7,3 +7,32 @@
 .b.pin { background: #1f4e99; }
 .legend i.ring { background: #fff !important; border: 2px solid #db2777; }
 .legend i.approx { background: #fff !important; border: 2px dashed var(--muted); }
+
+/* Columns picker above the table */
+.colwrap { position: relative; }
+.colpop { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 1200; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, .12); padding: 6px 10px; width: 220px; max-height: min(360px, 45vh); overflow: auto; font-size: 12.5px; }
+.colpop .chk { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
+.colpop-foot { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+
+/* Property panel: a short rents table up top, everything else in quiet collapsible sections */
+.detail .kv { grid-template-columns: 110px 1fr; }
+.rentvs { width: 100%; }
+.rentvs td:first-child { color: var(--muted); }
+.rentvs tr.tot td { border-top: 1px solid var(--line); font-weight: 600; }
+.rentvs tr.tot td:first-child { color: inherit; }
+sup.est { font-size: 9px; margin-left: 1px; }
+details.sec { border: 0; border-top: 1px solid var(--line); padding: 0; margin: 0; }
+details.sec:first-of-type { margin-top: 14px; }
+details.sec > summary { list-style: none; padding: 9px 0; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: '›'; color: var(--muted); font-size: 16px; line-height: 1; width: 10px; transition: transform .12s; }
+details.sec[open] > summary::before { transform: rotate(90deg); }
+details.sec > summary .muted { font-weight: 400; font-size: 12px; }
+.sec-body { padding: 0 0 12px 16px; }
+.sec-body .mini { width: 100%; }
+.sec-body .contract { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
+.sec-body .contract .mini { margin-top: 6px; }
+.sec-body tr.dim td { color: var(--muted); }
+.sec-body td.wrap { white-space: normal; }
+.detail .callout { background: none; border: 0; padding: 0; margin-top: 14px; }
