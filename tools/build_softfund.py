@@ -1,6 +1,6 @@
 """Build map/softfund.js: soft funding on California tax-credit deals, for HAPster's "Soft funding near here".
 
-Usage: python -I tools/build_softfund.py PATH/TO/lihtc.sqlite [PATH/TO/eapp_unitmix.csv]
+Usage: python -I tools/build_softfund.py [--state CA|TX] PATH/TO/lihtc.sqlite [PATH/TO/eapp_unitmix.csv]
 
 Reads the LIHTC history database's funding tables (built from CTCAC staff reports and E-App workbooks, both
 public CTCAC documents) and writes, per CTCAC application that used soft money, its location, year, credit type,
@@ -19,6 +19,7 @@ City and county money is rolled up to one program per funder (see rollup()).
 outcome: A awarded, W waitlisted, N not funded, R recommended in a staff report, U unknown.
 approx = 1 when the deal has no geocoded property and sits at its city's centre (0 = located, 2 = no location).
 """
+import argparse
 import csv
 import json
 import re
@@ -29,7 +30,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "map" / "softfund.js"
+OUT_CA = ROOT / "map" / "softfund.js"
+OUT_TX = ROOT / "map" / "softfund_tx.js"
 RULES = ROOT / "tools" / "softfund_program_rules.json"
 AMI_BANDS = ["20", "25", "30", "35", "40", "45", "50", "55", "60", "70", "80"]
 OUTCOME = {"awarded": "A", "waitlisted": "W", "not_funded": "N", "unknown": "U"}
@@ -121,14 +123,45 @@ def shares(values):
     return {k: round(v / n, 2) for k, v in sorted(cnt.items(), key=lambda x: -x[1])[:4]}
 
 
-def main(db, unitmix=None):
+def read_db_unitmix(c):
+    """Texas aggregate AMI rows parsed from TDHCA application rent schedules."""
+    try:
+        rows = c.execute("""select u.app_number, u.ami, u.units, u.market_rate, a.units_total
+                            from unit_mix u join application a on a.id=u.application_id
+                            where u.bedrooms=-1""").fetchall()
+    except sqlite3.OperationalError:
+        return {}
+    agg = defaultdict(lambda: {"units": 0, "restricted": 0, "ami_w": 0, "ami_units": 0,
+                               "le30": 0, "sn": 0, "pop": ""})
+    totals = {}
+    for r in rows:
+        a = agg[r["app_number"]]
+        totals[r["app_number"]] = r["units_total"]
+        n = float(r["units"] or 0)
+        if not r["market_rate"] and r["ami"] is not None:
+            a["restricted"] += n
+            a["ami_units"] += n
+            a["ami_w"] += n * float(r["ami"])
+            if float(r["ami"]) <= 30:
+                a["le30"] += n
+    for app, a in agg.items():
+        a["units"] = float(totals.get(app) or a["restricted"])
+    return {k: v for k, v in agg.items() if v["restricted"]}
+
+
+def main(db, unitmix=None, state="CA"):
+    state = state.upper()
+    if state not in ("CA", "TX"):
+        raise ValueError("state must be CA or TX")
+    out_path = OUT_TX if state == "TX" else OUT_CA
+    window_name = "HAP_SOFT_TX" if state == "TX" else "HAP_SOFT"
     c = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
     c.row_factory = sqlite3.Row
     q = lambda s, *a: c.execute(s, a).fetchall()  # noqa: E731
 
     # City centres from geocoded CA properties, for deals whose property has no coordinates.
     cent = defaultdict(lambda: [0.0, 0.0, 0])
-    for r in q("select upper(trim(city)) c, lat, lon from property where state='CA' and lat is not null and city is not null"):
+    for r in q("select upper(trim(city)) c, lat, lon from property where state=? and lat is not null and city is not null", state):
         t = cent[r["c"]]; t[0] += r["lat"]; t[1] += r["lon"]; t[2] += 1
 
     docs = defaultdict(dict)  # app -> {kind: url}
@@ -219,7 +252,7 @@ def main(db, unitmix=None):
             s[0] = remap[s[0]]
     # Statewide profile per program: what the projects that used it look like (one application per project: the
     # funded one, else the latest), and the program's rules when tools/softfund_program_rules.json has them.
-    um = read_unitmix(unitmix)
+    um = read_db_unitmix(c) if state == "TX" else read_unitmix(unitmix)
     rules = json.loads(RULES.read_text(encoding="utf-8")) if RULES.exists() else {}
     won = lambda d: d[9] in ("A", "R")  # noqa: E731
     by_proj = defaultdict(list)
@@ -247,14 +280,26 @@ def main(db, unitmix=None):
             "pop": pops or None,
         })
         prog.append(rules.get(prog[0]))
-    meta = {"built": date.today().isoformat(), "unitmix_apps": len(um), "rules": sum(1 for p in progs if p[6]), "deals": len(D), "programs": len(progs),
+    meta = {"built": date.today().isoformat(), "state": state, "unitmix_apps": len(um), "rules": sum(1 for p in progs if p[6]), "deals": len(D), "programs": len(progs),
             "projects": len(proj), "located": sum(1 for d in D if d[6] == 0), "city_centre": sum(1 for d in D if d[6] == 1),
-            "source": "CTCAC staff reports (2018-2026) and E-App workbooks (2021-2026); permanent soft sources"}
-    OUT.write_text("window.HAP_SOFT=" + json.dumps({"meta": meta, "P": progs, "D": D}, separators=(",", ":")) + ";\n",
-                   encoding="utf-8")
-    print(f"wrote {OUT} ({len(D):,} deals, {len(progs):,} programs, {OUT.stat().st_size:,} bytes); "
+            "source": ("TDHCA application/status logs, award lists and individually imaged applications (2018-2026); permanent soft sources"
+                       if state == "TX" else
+                       "CTCAC staff reports (2018-2026) and E-App workbooks (2021-2026); permanent soft sources")}
+    out_path.write_text(f"window.{window_name}=" + json.dumps({"meta": meta, "P": progs, "D": D}, separators=(",", ":")) + ";\n",
+                        encoding="utf-8")
+    print(f"wrote {out_path} ({len(D):,} deals, {len(progs):,} programs, {out_path.stat().st_size:,} bytes); "
           f"located {meta['located']:,}, at city centre {meta['city_centre']:,}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("db", nargs="?")
+    ap.add_argument("unitmix", nargs="?")
+    ap.add_argument("--state", choices=("CA", "TX"), default="CA")
+    args = ap.parse_args()
+    if not args.db:
+        if args.state == "TX":
+            args.db = str(ROOT.parent / "hud_src" / "lihtc" / "tx" / "tx_lihtc.sqlite")
+        else:
+            ap.error("db is required for CA")
+    main(args.db, args.unitmix, args.state)
