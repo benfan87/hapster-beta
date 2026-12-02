@@ -27,6 +27,11 @@ Refresh or resume it with `python3 tools/build_flood.py` (optionally `--max-new 
 answers are committed individually to `../hud_src/flood/nfhl_points.sqlite3`; coverage and service caveats are recorded in
 that directory's `NOTES.md`.
 
+`map/usda.js` contains USDA Rural Development Section 515 and Section 538 properties, including unmatched RD points, and
+address/name/distance links to HAPster HUD and LIHTC IDs. Section 515 maturity and prepayment fields come from USDA's MFH
+Program Exit publication; unpublished 538 values stay null. Refresh it with `python3 tools/build_usda.py`; source files,
+Census batch-geocoder answers, match counts and caveats are kept in `../hud_src/usda/`.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
