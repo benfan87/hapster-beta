@@ -279,11 +279,13 @@ def main(db, unitmix=None, state="CA"):
             "pop": pops or None,
         })
         prog.append(rules.get(prog[0]))
-    meta = {"built": date.today().isoformat(), "state": state, "unitmix_apps": len(um), "rules": sum(1 for p in progs if p[6]), "deals": len(D), "programs": len(progs),
+    meta = {"built": date.today().isoformat(), "unitmix_apps": len(um), "rules": sum(1 for p in progs if p[6]), "deals": len(D), "programs": len(progs),
             "projects": len(proj), "located": sum(1 for d in D if d[6] == 0), "city_centre": sum(1 for d in D if d[6] == 1),
             "source": ("TDHCA application/status logs, award lists and individually imaged applications (2018-2026); permanent soft sources"
                        if state == "TX" else
                        "CTCAC staff reports (2018-2026) and E-App workbooks (2021-2026); permanent soft sources")}
+    if state == "TX":
+        meta["state"] = "TX"
     out_path.write_text(f"window.{window_name}=" + json.dumps({"meta": meta, "P": progs, "D": D}, separators=(",", ":")) + ";\n",
                         encoding="utf-8")
     print(f"wrote {out_path} ({len(D):,} deals, {len(progs):,} programs, {out_path.stat().st_size:,} bytes); "
