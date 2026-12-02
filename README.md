@@ -16,6 +16,12 @@ Data files HAPster loads (all public HUD data):
 - `map/rents.js` and `map/detail/<ST>.js` (split from `assets/hud_data.js`): `python -I tools/build_map_detail.py`,
   re-run after any rebuild of `assets/hud_data.js`.
 
+### Place layers
+
+`map/oz.js` flags HUD properties and LIHTC projects inside the Treasury/CDFI 2018 Qualified Opportunity Zones and stores
+the 2010 tract GEOID. Refresh it with `python3 tools/build_oz.py`; the designated-tract workbook and Census TIGER/Line
+2010 tract files are cached in `../hud_src/oz/`, whose `NOTES.md` records coverage and caveats.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
