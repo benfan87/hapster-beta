@@ -33,6 +33,14 @@ details.sec > summary .muted { font-weight: 400; font-size: 12px; }
 .sec-body .mini { width: 100%; }
 .sec-body .contract { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
 .sec-body .contract .mini { margin-top: 6px; }
+/* The classic contract card: facts grid, then every rent line by bedroom */
+.sec-body .contract .contract-head { align-items: baseline; }
+.sec-body .contract .contract-head .b.out { font-size: 10.5px; }
+.sec-body .contract .ckv { grid-template-columns: 168px 1fr; font-size: 12px; margin: 6px 0 2px; }
+.sec-body .contract .crent th, .sec-body .contract .crent td { padding: 3px 6px; }
+.sec-body .contract .crent tr.bedrow td { background: #f6f8fb; padding-top: 5px; }
+.sec-body .contract .crent td.srccell { white-space: normal; min-width: 140px; color: var(--muted); font-size: 11px; }
+.sec-body .contract .scrollx { overflow-x: auto; }
 .sec-body tr.dim td { color: var(--muted); }
 .sec-body td.wrap { white-space: normal; }
 .detail .callout { background: none; border: 0; padding: 0; margin-top: 14px; }

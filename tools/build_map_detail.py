@@ -86,10 +86,14 @@ def main():
     for ci, c in enumerate(C):
         old = c[2] < 0 and c[3] < 0 and c[6] < 0 and not c[9]
         ls = sorted(lines_by_c.get(ci, []), key=lambda l: (l[1], BASIS_RANK.get(l[6], 9)))
+        # [no, doc, program, status, units, effective, current exp, overall exp, renewal option, gross/FMR %, lines,
+        #  term months, renewal status, renewal type, renewal expiration, renewal rents final, owner-signed, max units]
+        # Lines: [bedrooms, units, rent, UA, gross, basis (V/R/E/U), source].
         entry(c[0])["c"].append([
             c[1], dv("doc", c[6]), dv("program", c[3]), "Old (not in HUD's active list)" if old else dv("status", c[2]),
             c[7], c[9], c[10], c[11], dv("ropt", c[13]), c[17],
             [[l[1], l[2], l[3], l[4], l[5], l[6], dv("source", l[7])] for l in ls],
+            c[12], dv("rstat", c[14]), dv("rtype", c[19]), c[15], c[16], c[20], c[8],
         ])
     for f in H.get("F", []):
         flags = ", ".join(x for x in [f[15] and "LIHTC", f[14] and "tax-exempt bonds", not f[5] and "not insured"] if x)

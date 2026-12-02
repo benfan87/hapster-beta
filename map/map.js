@@ -387,14 +387,53 @@ function start(HUD, LIH, SAF, RENT, MT) {
   const detOf = e => (e.hud && e.st && window.HAP_DETAIL && window.HAP_DETAIL[e.st]) ? (window.HAP_DETAIL[e.st][e.id] || { c: [], f: [], l: [] }) : null;
   function detailFor(st) {
     if (!DET[st]) DET[st] = new Promise(res => {
-      const el = document.createElement('script'); el.src = `map/detail/${encodeURIComponent(st)}.js?v=1`;
+      const el = document.createElement('script'); el.src = `map/detail/${encodeURIComponent(st)}.js?v=2`;
       el.onload = () => res(true); el.onerror = () => { DETFAIL.add(st); res(false); };
       document.head.appendChild(el);
     });
     return DET[st];
   }
   const BRL = b => b === 0 ? 'Studio' : `${b} BR`;
-  const sec = (title, body) => `<details class="sec"><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
+  const sec = (title, body, open) => `<details class="sec"${open ? ' open' : ''}><summary>${title}</summary><div class="sec-body">${body}</div></details>`;
+  const BASIS_SHORT = { V: 'Verified', R: 'Reported', E: 'Estimate', U: 'Unavailable' };
+  const basisBadge = b => `<span class="b ${esc(b || 'U')}">${BASIS_SHORT[b] || 'Unknown'}</span>`;
+  // A row of facts; empty values print as "Unknown" in grey, the way the classic card did.
+  const kvRows = pairs => `<dl class="kv ckv">${pairs.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v == null || v === '' ? '<span class="muted">Unknown</span>' : v}</dd>`).join('')}</dl>`;
+  // One contract, the way the classic contract rent map showed it: the facts as a grid, then every rent line by bedroom
+  // with its basis and source. Detail row: see tools/build_map_detail.py.
+  function contractCard(c) {
+    const [no, doc, prog, status, units, eff, curExp, ovExp, ropt, pctFmr, lines, term, rstat, rtype, rexp, rfinal, signed, maxUnits] = c;
+    const old = /^Old/.test(status || '');
+    const head = `<div class="contract-head"><b>${esc(no)}</b>${doc ? `<span class="b out">${esc(doc)}</span>` : ''}` +
+      `<span>${esc(prog || 'Program unknown')}</span><span class="${status && status !== 'Active' ? 'flag' : ''}">${esc(status || 'Status unknown')}</span></div>` +
+      (old ? '<p class="note flag">In HUD\'s rent/UA file but not in HUD\'s active Section 8 contract list: no type, program, status or dates. Most likely a predecessor contract replaced by a renewal; its rents may be years old.</p>' : '');
+    const facts = kvRows([
+      ['Contract assisted units', units != null ? int(units) + (maxUnits != null && maxUnits !== units ? ` <span class="muted">(max ${int(maxUnits)})</span>` : '') : null],
+      ['HUD gross rent / FMR', ok(pctFmr) ? `${(+pctFmr).toFixed(2)}%` : null],
+      ['Contract-term effective date', esc(eff || '')],
+      ['Current term expiration', esc(curExp || '')],
+      ['Overall expiration', esc(ovExp || '')],
+      ['Term (months)', ok(term) ? int(term) : null],
+      ['Renewal option', esc(ropt || '')],
+      ['Renewal status / type', esc([rstat, rtype].filter(Boolean).join(' · '))],
+      ['Renewal expiration', esc(rexp || '')],
+      ['Renewal rents final', esc(rfinal || '')],
+      ['Renewal owner-signature date', esc(signed || '')],
+    ]);
+    let t = '';
+    if (lines && lines.length) {
+      t = '<div class="scrollx"><table class="mini crent"><thead><tr><th class="num">Units</th><th class="num">Contract rent</th><th class="num">UA</th><th class="num">Gross</th><th>Basis</th><th>Source</th></tr></thead><tbody>';
+      let lastBed = null;
+      for (const [b, u, r, ua, g, basis, src] of lines) {
+        if (b !== lastBed) { lastBed = b; t += `<tr class="bedrow"><td colspan="6"><b>${BRL(b)}</b></td></tr>`; }
+        t += `<tr><td class="num">${int(u)}</td><td class="num">${ok(r) ? usd(r) : basis === 'E' ? '<span class="muted" title="Utility allowance unknown, so contract rent is not estimated">n/a</span>' : '–'}</td>` +
+          `<td class="num">${ok(ua) ? usd(ua) : '<span class="muted">unknown</span>'}</td><td class="num">${ok(g) ? usd(g) + (basis === 'E' ? ' <span class="est">est.</span>' : '') : '–'}</td>` +
+          `<td>${basisBadge(basis)}</td><td class="srccell">${esc(src || '')}</td></tr>`;
+      }
+      t += '</tbody></table></div>';
+    } else t = '<p class="note">No bedroom-level rent or unit data for this contract in the source files.</p>';
+    return `<div class="contract">${head}${facts}${t}</div>`;
+  }
   const bedLine = (lbl, f) => `<tr><td>${lbl}</td>${BRS.map((_, i) => `<td class="num">${f(i)}</td>`).join('')}</tr>`;
   const bedHead = `<thead><tr><th></th>${BRS.map(b => `<th class="num">${b}</th>`).join('')}</tr></thead>`;
   const m60Note = e => { const m = m60Row(e); if (!m) return ''; return ` LIHTC 60% max: FY${MFY} HUD MTSP limits, 30% of the 60% AMI income limit at 1.5 persons per bedroom; a gross rent cap (tenant rent plus utility allowance)${m.hera && heraOk(e) ? '; HERA Special limits used (placed in service by 2008)' : ''}.`; };
@@ -436,16 +475,10 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (!d) return pending ? '<p class="hint">Loading contracts, contacts and financing…</p>' : '';
     let x = '';
     if (d.c.length) {
+      // Open by default: the contracts are what a HAP buyer opens a property for (client feedback, 2026-12-01).
       const act = d.c.filter(c => c[3] === 'Active').length;
-      x += sec(`Contracts <span class="muted">· ${act} active${d.c.length > act ? `, ${d.c.length - act} other` : ''}</span>`, d.c.map(c => {
-        const [no, doc, prog, status, units, eff, curExp, ovExp, ropt, , lines] = c;
-        let t = `<div class="contract"><div class="contract-head"><b>${esc(no)}</b>${doc ? ` <span class="muted">${esc(doc)}</span>` : ''}${status !== 'Active' ? ` <span class="flag">${esc(status || 'status unknown')}</span>` : ''}</div>` +
-          `<div class="muted">${[prog && esc(prog), units != null && `${int(units)} units`, curExp && `term ends ${esc(curExp)}`, ovExp && `overall ${esc(ovExp)}`].filter(Boolean).join(' · ')}</div>` +
-          (ropt ? `<div class="muted">Renewal: ${esc(ropt)}</div>` : '');
-        if (lines.length) t += '<table class="mini"><thead><tr><th></th><th class="num">Units</th><th class="num">Rent</th><th class="num">UA</th><th class="num">Gross</th></tr></thead><tbody>' +
-          lines.map(([b, u, r, ua, g, basis, src]) => `<tr title="${esc(src || '')}"><td>${BRL(b)}</td><td class="num">${int(u)}</td><td class="num">${usd(r)}</td><td class="num">${usd(ua)}</td><td class="num">${usd(g)}${basis === 'E' ? '<sup class="est">e</sup>' : ''}</td></tr>`).join('') + '</tbody></table>';
-        return t + '</div>';
-      }).join(''));
+      x += sec(`Contracts <span class="muted">· ${act} active${d.c.length > act ? `, ${d.c.length - act} other` : ''}</span>`,
+        d.c.map(contractCard).join('') + `<p class="hint">Rents are monthly per unit. Reported = HUD's contract rent / utility allowance file${RENT && RENT.meta.rent_file ? ` (as of ${esc(RENT.meta.rent_file)})` : ''}; Verified = a reviewed HUD document; Estimate = assistance-file FMR × HUD's gross-rent/FMR %, gross only. HUD publishes no last-approved RCS or market-reset date.</p>`, true);
     }
     if (d.ow || d.ag) x += sec('Owner &amp; management contacts', `<dl class="kv">${d.ow ? `<dt>Owner</dt><dd>${contact(d.ow)}</dd>` : ''}${d.os ? `<dt>Owner since</dt><dd>${esc(d.os)}</dd>` : ''}${d.ag ? `<dt>Management</dt><dd>${contact(d.ag)}</dd>` : ''}${d.of ? `<dt>HUD office</dt><dd>${esc(d.of)}</dd>` : ''}</dl>` +
       '<p class="hint">HUD\'s Section 8 property file. The owner is usually a single-asset entity; confirm control with state entity records.</p>');
