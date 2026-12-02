@@ -9,7 +9,7 @@
      benfan87.github.io/hud-contract-rent-map/ and when another site proxies the whole folder. -->
 <link rel="stylesheet" href="assets/app.css?v=2">
 <link rel="stylesheet" href="screener/screener.css?v=5">
-<link rel="stylesheet" href="map/map.css?v=8">
+<link rel="stylesheet" href="map/map.css?v=9">
 <link rel="stylesheet" href="map/themes/apple.css?v=4">
 </head>
 <body data-theme="apple">
@@ -70,6 +70,9 @@
       <div class="row gap mt"><label class="lbl inline" for="cur">Current term ends</label>
         <select id="cur"><option value="">Any time</option><option value="1">Within 1 year</option><option value="2">Within 2 years</option><option value="3">Within 3 years</option><option value="5">Within 5 years</option></select></div>
       <p class="hint">The current term's expiration: the next renewal step, when rents can be re-set. Properties without one drop out.</p>
+      <div class="grp mt">Condition</div>
+      <div class="row gap"><label class="lbl inline" for="reacMin">Inspection score</label><input id="reacMin" type="number" min="0" max="100" placeholder="from"><span>to</span><input id="reacMax" type="number" min="0" max="100" placeholder="to"></div>
+      <p class="hint">HUD's latest physical inspection score (REAC / NSPIRE), 0 to 100; under 60 fails. HUD properties without a released score drop out while a range is set.</p>
       <div class="grp mt">Rent screens</div>
       <div class="row gap"><label class="lbl inline" for="pfMin">Gross rent vs FMR</label><input id="pfMin" type="number" min="0" max="400" placeholder="from %"><span>to</span><input id="pfMax" type="number" min="0" max="400" placeholder="to %"></div>
       <div class="row gap mt"><label class="lbl inline" for="psMin">Gross rent vs SAFMR</label><input id="psMin" type="number" min="0" max="400" placeholder="from %"><span>to</span><input id="psMax" type="number" min="0" max="400" placeholder="to %"></div>
@@ -116,6 +119,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="screener/states.js?v=9"></script>
 <script src="screener/zones.js?v=1"></script>
-<script src="map/map.js?v=12"></script>
+<script src="map/map.js?v=13"></script>
 </body>
 </html>

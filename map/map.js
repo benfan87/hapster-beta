@@ -33,11 +33,19 @@ const loadJs = (src, key) => new Promise((res, rej) => {
 // safmr.js is optional: without it the map works and the SAFMR columns and panel section are left out.
 Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc.js?v=1', 'RS_LIHTC'),
   loadJs('screener/safmr.js?v=2', 'RS_SAFMR').catch(() => null), loadJs('map/rents.js?v=1', 'HAP_RENTS').catch(() => null),
-  loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null)])
-  .then(([h, l, f, r, m]) => { start(h, l, f, r, m); $('#loading').remove(); })
+  loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null), loadJs('map/reac.js?v=1', 'HAP_REAC').catch(() => null)])
+  .then(([h, l, f, r, m, rc]) => { start(h, l, f, r, m, rc); $('#loading').remove(); })
   .catch(() => { $('#loading div').innerHTML = 'The HUD and LIHTC files did not load.<small>Check the connection and reload the page.</small>'; });
 
-function start(HUD, LIH, SAF, RENT, MT) {
+function start(HUD, LIH, SAF, RENT, MT, REAC) {
+  // HUD physical inspection scores (REAC, NSPIRE since October 2023): map/reac.js, tools/build_reac.py. Latest first.
+  const reacOf = e => (REAC && e.id && REAC.R[e.id]) || null;
+  const reacLatest = e => { const r = reacOf(e); return r ? r[0] : null; };
+  const reacScore = e => { const r = reacLatest(e); return r ? r[0] : null; };
+  const reacStd = d => d && d >= (REAC ? REAC.meta.nspire_from : '2023-10-01') ? 'NSPIRE' : 'UPCS';
+  const LETTER = { a: 'no health-and-safety deficiencies', b: 'health-and-safety deficiencies', c: 'at least one life-threatening deficiency' };
+  const reacCls = s => s == null ? '' : s < 60 ? 'rc-bad' : s < 80 ? 'rc-mid' : 'rc-good';
+  const reacHtml = e => { const r = reacLatest(e); return r ? `<span class="rc ${reacCls(r[0])}" title="${esc(reacStd(r[2]))} inspection released ${esc(r[2] || '?')}${r[1] ? ', ' + LETTER[r[1]] : ''}">${r[0]}${r[1]}</span> <span class="muted">${r[2] ? r[2].slice(0, 4) : ''}</span>` : '–'; };
   /* ---------- Small Area FMRs by ZIP (safmr.js): Z[zip] = [area index, FY27 0-4BR, FY26 0-4BR] ---------- */
   const SZ = SAF ? SAF.Z : {}, SA = SAF ? SAF.A : [], BRS = ['0BR', '1BR', '2BR', '3BR', '4BR'];
   const zip5 = z => { if (typeof z === 'number') return String(z).padStart(5, '0'); const m = String(z || '').trim().match(/^\d{5}/); return m ? m[0] : null; };
@@ -125,7 +133,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
 
   /* ---------- state ---------- */
   const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', cur: '', spon: -1,
-    pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '' });
+    pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '', reacMin: '', reacMax: '' });
   // LIHTC Year 15: the end of the compliance period, placed-in-service year + 14 (the convention the classic map used).
   const y15At = e => (e.lih && e.lih[7]) ? e.lih[7] + 14 : null;
   const S = Object.assign(DEF(), { radius: 5, ctr: null, view: 'near', sel: null, selE: null, limit: 300, br: 2, sort: { near: { i: 'd', d: 1 }, view: { i: 'name', d: 1 } } });
@@ -147,6 +155,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (ok(S.pfMin) || ok(S.pfMax)) { const v = pctF(e); if (!ok(v) || (ok(S.pfMin) && v * 100 < +S.pfMin) || (ok(S.pfMax) && v * 100 > +S.pfMax)) return false; }
     if (ok(S.psMin) || ok(S.psMax)) { const v = pctS(e); if (!ok(v) || (ok(S.psMin) && v * 100 < +S.psMin) || (ok(S.psMax) && v * 100 > +S.psMax)) return false; }
     if (ok(S.y15Max)) { const y = y15At(e); if (!y || y > +S.y15Max) return false; }
+    if (ok(S.reacMin) || ok(S.reacMax)) { const s = reacScore(e); if (!ok(s) || (ok(S.reacMin) && s < +S.reacMin) || (ok(S.reacMax) && s > +S.reacMax)) return false; }
     return true;
   }
 
@@ -172,6 +181,10 @@ function start(HUD, LIH, SAF, RENT, MT) {
     C('city', 'City', r => r.e.city), C('st', 'State', r => r.e.st), C('county', 'County', r => r.e.county),
     C('d', 'Mi', r => r.d, { num: 1, f: r => mi(r.d), tip: 'Straight-line miles from the center of the area' }),
     C('units', 'Units', r => r.e.units, { num: 1, f: r => int(r.e.units), tip: 'Total units (HUD property file, else the LIHTC record)' }),
+    ...(REAC ? [
+      C('reac', 'REAC score', r => reacScore(r.e), { num: 1, f: r => reacHtml(r.e), tip: "HUD's latest physical inspection score (0-100; NSPIRE standard since October 2023) and its year. a/b/c on older scores: no, some, or life-threatening health-and-safety deficiencies" }),
+      C('reacDate', 'Inspected', r => { const x = reacLatest(r.e); return x ? x[2] : null; }, { tip: 'Release date of the latest inspection score' }),
+    ] : []),
     ...(SAF ? [
       C('pf', '% FMR', r => pctF(r.e), { num: 1, f: r => pct(pctF(r.e)), tip: "Current HUD contract gross rent (rent + utility allowance) as a % of FY2027 area FMR, unit-weighted across the building's bedroom sizes" }),
       C('ps', '% SAFMR', r => pctS(r.e), { num: 1, f: r => pct(pctS(r.e)), tip: "Current HUD contract gross rent as a % of the FY2027 Small Area FMR for the building's ZIP, unit-weighted across its bedroom sizes" }),
@@ -196,9 +209,9 @@ function start(HUD, LIH, SAF, RENT, MT) {
   ];
   // Columns shown by default; the rest are one click away under "Columns" and always in the CSV.
   // The 60% maximum shows as dollars by default (Ben, 2026-12-01); the ratio column stays under "Columns".
-  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'm60', 'saf150', 'ov', 'spon'];
+  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'reac', 'pf', 'ps', 'm60', 'saf150', 'ov', 'spon'];
   let SHOWCOL = new Set(DEF_COLS);
-  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.m60')) { SHOWCOL.delete('pm'); SHOWCOL.add('m60'); localStorage.setItem('hap.cols.m60', '1'); } } } catch (_) { /* private mode */ }
+  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.m60')) { SHOWCOL.delete('pm'); SHOWCOL.add('m60'); localStorage.setItem('hap.cols.m60', '1'); } if (!localStorage.getItem('hap.cols.reac')) { SHOWCOL.add('reac'); localStorage.setItem('hap.cols.reac', '1'); } } } catch (_) { /* private mode */ }
   const visCols = () => COLS.filter(c => SHOWCOL.has(c.k));
   const VIEWS = { near: { rows: () => NEAR, get cols() { return visCols(); } }, view: { rows: () => INVIEW, get cols() { return visCols().filter(c => c.k !== 'd' || S.ctr); } } };
   const ttl = c => c.tf ? c.tf() : c.t;
@@ -643,6 +656,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (hasRents && ok(pctS(e))) tiles.push([pct(pctS(e)), '% of SAFMR']);
     if (h && h[17]) tiles.push([esc(h[17]), 'overall exp.']);
     if (h) tiles.push([h[15] ? `${h[15]} ${esc(h[14] || '')}`.trim() : 'None', h[15] === 1 ? 'active contract' : 'active contracts']);
+    { const r = reacLatest(e); if (r) tiles.push([`<span class="rc ${reacCls(r[0])}">${r[0]}${r[1]}</span>`, `REAC score ${r[2] ? r[2].slice(0, 4) : ''}`]); }
     if (q && q[7]) { tiles.push([q[7], 'LIHTC placed in service']); tiles.push([y15At(e), 'LIHTC Year 15']); }
     if (ZN && !e.pin && e.zone) tiles.push([zoneTxt(e.zone), '2027']);
     const tileHtml = tiles.length ? `<div class="tiles">${tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : '';
@@ -654,6 +668,9 @@ function start(HUD, LIH, SAF, RENT, MT) {
     const tabs = [{ id: 'overview', label: 'Overview', html: x + (e.pin ? '' : rentsHtml(e)) + callout }];
     if (e.hud && (pending || P.nC)) tabs.push({ id: 'contracts', label: 'Contracts', n: P.nC || null, html: pending ? loading : P.contracts });
     if (!e.pin && (hasRents ? fmrDetailHtml(e, true) : safRow(e))) tabs.push({ id: 'rents', label: 'Rents & FMR', html: hasRents ? fmrDetailHtml(e, true) : rentsHtml(e) });
+    { const rr = reacOf(e); if (rr) tabs.push({ id: 'reac', label: 'Inspections', n: rr.length, html: '<table class="mini"><thead><tr><th>Released</th><th class="num">Score</th><th>Standard</th><th>Health &amp; safety</th></tr></thead><tbody>' +
+      rr.map(([s, l, d]) => `<tr><td>${esc(d || '?')}</td><td class="num"><span class="rc ${reacCls(s)}">${s}${l}</span></td><td>${reacStd(d)}</td><td class="wrap">${l ? esc(LETTER[l]) : reacStd(d) === 'NSPIRE' ? '<span class="muted">not flagged under NSPIRE</span>' : '<span class="muted">none flagged</span>'}</td></tr>`).join('') +
+      `</tbody></table><p class="hint">HUD physical inspection scores (REAC), the last three released, as of ${esc(REAC.meta.asof)}. Under 60 fails; 60 to 79 is re-inspected sooner. NSPIRE replaced the UPCS standard in October 2023, so scores before and after are not strictly comparable. Letters on older scores: a = no health-and-safety deficiencies, b = some, c = at least one life-threatening.</p>` }); }
     if (e.hud && (pending || P.contacts)) tabs.push({ id: 'contacts', label: 'Contacts', html: pending ? loading : P.contacts });
     if ((e.hud && (pending || P.nF)) || fred) tabs.push({ id: 'fha', label: 'Financing', n: P.nF || null, html: (pending ? loading : P.fha) + fred });
     if (e.hud && (pending || P.nL)) tabs.push({ id: 'lihtc', label: 'LIHTC', n: P.nL || null, html: pending ? loading : P.lihtc });
@@ -712,18 +729,18 @@ function start(HUD, LIH, SAF, RENT, MT) {
     stateF.value = S.stf; fillCounties();
     $('#zone').value = S.zone; $('#type').value = S.type; $('#minUnits').value = S.minUnits; $('#pisMin').value = S.pisMin; $('#pisMax').value = S.pisMax;
     $('#activeOnly').checked = S.activeOnly; $('#exp').value = S.exp; $('#cur').value = S.cur; $('#radius').value = S.radius;
-    for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max']) $('#' + k).value = S[k];
+    for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax']) $('#' + k).value = S[k];
     $('#f-spon').innerHTML = S.spon >= 0 ? `<span class="chip">${esc(sponLabel(S.spon))} <span class="n">${(SP_N.get(S.spon) || 0).toLocaleString()}</span><button class="link" data-clear-spon title="Remove">×</button></span>` : '<span class="muted">All owners</span>';
   }
   function renderCtr() {
     $('#ctrInfo').innerHTML = S.ctr ? `Area: <b>${esc(S.ctr.label)}</b> · ${S.radius} mi · see the Nearby tab` : 'No area set. Pick a search result or drop a pin to list everything within the radius.';
     const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.cur, S.spon >= 0,
-      ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max)].filter(Boolean).length;
+      ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max), ok(S.reacMin) || ok(S.reacMax)].filter(Boolean).length;
     $('#filtersBtn').textContent = n ? `Filters (${n})` : 'Filters';
   }
   // The screen in the address bar: area, radius, tab, every non-default filter and the open property, so a colleague
   // opens exactly what you see. replaceState does not fire hashchange, so writing it never re-reads it.
-  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'cur', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max'];
+  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'cur', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax'];
   let hashLock = false;
   function writeHash() {
     if (hashLock) return;
@@ -849,7 +866,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
   $$('[data-r]').forEach(b => b.addEventListener('click', () => { S.radius = +b.dataset.r; syncControls(); refresh(); }));
   const bind = (id, k) => $(id).addEventListener('change', e => { S[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; syncControls(); refresh(); });
   bind('#type', 'type'); bind('#zone', 'zone'); bind('#minUnits', 'minUnits'); bind('#pisMin', 'pisMin'); bind('#pisMax', 'pisMax'); bind('#activeOnly', 'activeOnly'); bind('#exp', 'exp'); bind('#cur', 'cur');
-  bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max');
+  bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max'); bind('#reacMin', 'reacMin'); bind('#reacMax', 'reacMax');
   $('#resetAll').addEventListener('click', resetAll);
   function setView(v) { S.view = v; $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v)); }
   $$('.tab').forEach(t => t.addEventListener('click', () => { setView(t.dataset.view); refresh(); }));
@@ -887,6 +904,8 @@ function start(HUD, LIH, SAF, RENT, MT) {
     ${SAF ? `<h3>Small Area FMRs</h3>
     <ul><li>HUD's FY2027 (effective 2026-10-01) and FY2026 Small Area Fair Market Rents for ${SAF.meta.fy27_zips.toLocaleString()} ZIP codes, joined on each place's ZIP. The 150% SAFMR column (and the SAFMR column under "Columns") use the bedroom size picked above the table; a place's panel shows every bedroom size and the change from FY2026; the CSV export carries all bedroom sizes and every column.</li>
       <li>SAFMRs are gross rents (rent plus utilities). A ZIP that crosses HUD FMR areas uses its first row in HUD's table (those rows carry the same rents).</li></ul>` : ''}
+    ${REAC ? `<h3>Inspection scores (REAC)</h3>
+    <ul><li>HUD's physical inspection scores for ${REAC.meta.properties.toLocaleString()} multifamily properties, the last three released per property, from HUD's <a href="${esc(REAC.meta.page)}" target="_blank" rel="noopener">Physical Inspection Scores</a> page (as of ${esc(REAC.meta.asof)}). 0 to 100; under 60 fails. NSPIRE replaced the UPCS standard in October 2023; the letters a/b/c on older scores flag health-and-safety deficiencies (none / some / life-threatening). The "REAC score" column and the "Inspection score" filter use the latest score.</li></ul>` : ''}
     <h3>2027 QCT / DDA</h3>
     <ul><li>HUD's 2027 Qualified Census Tracts and Difficult Development Areas (effective 2027-01-01), tested point-in-polygon for every place. Turn the polygons on from "On the map"; filter by them in the sidebar.</li></ul>
     <h3>Using the map</h3>
