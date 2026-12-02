@@ -935,7 +935,7 @@
     "stacking": "Commonly layered with LIHTC and public gap loans.",
     "how_awarded": "Competitive annual AHP General Fund round under the Implementation Plan scoring system.",
     "latest_round": "Current FHLB Dallas AHP application cycle; verify the annual Implementation Plan.",
-    "source_urls": ["https://www.fhlb.com/ahp", "https://www.fhlb.com/getmedia/3e2a8bdc-3c7f-420d-9656-96b40b965b8d/AHP-Product-Sheet-2025.pdf"],
+    "source_urls": ["https://www.fhlb.com/ahp"],
     "as_of": "2026-12-01",
     "confidence": "medium"
   },
@@ -999,7 +999,7 @@
     "stacking": "Often paired with HTC, bonds, City funds and HUD rental assistance.",
     "how_awarded": "HHA procurements, board actions and project-specific partnerships.",
     "latest_round": null,
-    "source_urls": ["https://housingforhouston.com/business/solicitations/"],
+    "source_urls": ["https://housingforhouston.com/business/solicitations/", "https://www.houstontx.gov/housing/plans-reports/action-plan/2026/2026_Annual_Action_Plan-091726.pdf"],
     "as_of": "2026-12-01",
     "confidence": "low"
   },
@@ -1063,7 +1063,7 @@
     "stacking": "Often paired with 4% HTC; bond principal is not treated as soft money unless the application identifies a separate soft contribution.",
     "how_awarded": "Corporation application and board approval.",
     "latest_round": null,
-    "source_urls": ["https://dhfcorporation.com/"],
+    "source_urls": ["https://dallascityhall.com/departments/housing-and-homelessness/Pages/Dallas-Housing-Finance-Corporation.aspx"],
     "as_of": "2026-12-01",
     "confidence": "low"
   },
