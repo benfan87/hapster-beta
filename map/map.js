@@ -124,7 +124,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
   };
 
   /* ---------- state ---------- */
-  const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', spon: -1,
+  const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', cur: '', spon: -1,
     pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '' });
   // LIHTC Year 15: the end of the compliance period, placed-in-service year + 14 (the convention the classic map used).
   const y15At = e => (e.lih && e.lih[7]) ? e.lih[7] + 14 : null;
@@ -143,6 +143,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (ok(S.pisMin) || ok(S.pisMax)) { const y = e.lih && e.lih[7]; if (!y || (ok(S.pisMin) && y < +S.pisMin) || (ok(S.pisMax) && y > +S.pisMax)) return false; }
     if (S.activeOnly && !(e.h && e.h[15])) return false;
     if (S.exp) { const d = e.h && e.h[17]; if (!d || d > addYears(+S.exp)) return false; }
+    if (S.cur) { const d = e.h && e.h[16]; if (!d || d > addYears(+S.cur)) return false; }
     if (ok(S.pfMin) || ok(S.pfMax)) { const v = pctF(e); if (!ok(v) || (ok(S.pfMin) && v * 100 < +S.pfMin) || (ok(S.pfMax) && v * 100 > +S.pfMax)) return false; }
     if (ok(S.psMin) || ok(S.psMax)) { const v = pctS(e); if (!ok(v) || (ok(S.psMin) && v * 100 < +S.psMin) || (ok(S.psMax) && v * 100 > +S.psMax)) return false; }
     if (ok(S.y15Max)) { const y = y15At(e); if (!y || y > +S.y15Max) return false; }
@@ -710,19 +711,19 @@ function start(HUD, LIH, SAF, RENT, MT) {
   function syncControls() {
     stateF.value = S.stf; fillCounties();
     $('#zone').value = S.zone; $('#type').value = S.type; $('#minUnits').value = S.minUnits; $('#pisMin').value = S.pisMin; $('#pisMax').value = S.pisMax;
-    $('#activeOnly').checked = S.activeOnly; $('#exp').value = S.exp; $('#radius').value = S.radius;
+    $('#activeOnly').checked = S.activeOnly; $('#exp').value = S.exp; $('#cur').value = S.cur; $('#radius').value = S.radius;
     for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max']) $('#' + k).value = S[k];
     $('#f-spon').innerHTML = S.spon >= 0 ? `<span class="chip">${esc(sponLabel(S.spon))} <span class="n">${(SP_N.get(S.spon) || 0).toLocaleString()}</span><button class="link" data-clear-spon title="Remove">×</button></span>` : '<span class="muted">All owners</span>';
   }
   function renderCtr() {
     $('#ctrInfo').innerHTML = S.ctr ? `Area: <b>${esc(S.ctr.label)}</b> · ${S.radius} mi · see the Nearby tab` : 'No area set. Pick a search result or drop a pin to list everything within the radius.';
-    const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.spon >= 0,
+    const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.cur, S.spon >= 0,
       ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max)].filter(Boolean).length;
     $('#filtersBtn').textContent = n ? `Filters (${n})` : 'Filters';
   }
   // The screen in the address bar: area, radius, tab, every non-default filter and the open property, so a colleague
   // opens exactly what you see. replaceState does not fire hashchange, so writing it never re-reads it.
-  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max'];
+  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'cur', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max'];
   let hashLock = false;
   function writeHash() {
     if (hashLock) return;
@@ -847,7 +848,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
   $('#radius').addEventListener('change', e => { const v = +e.target.value; if (v > 0) { S.radius = Math.min(v, 500); syncControls(); refresh(); } else syncControls(); });
   $$('[data-r]').forEach(b => b.addEventListener('click', () => { S.radius = +b.dataset.r; syncControls(); refresh(); }));
   const bind = (id, k) => $(id).addEventListener('change', e => { S[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; syncControls(); refresh(); });
-  bind('#type', 'type'); bind('#zone', 'zone'); bind('#minUnits', 'minUnits'); bind('#pisMin', 'pisMin'); bind('#pisMax', 'pisMax'); bind('#activeOnly', 'activeOnly'); bind('#exp', 'exp');
+  bind('#type', 'type'); bind('#zone', 'zone'); bind('#minUnits', 'minUnits'); bind('#pisMin', 'pisMin'); bind('#pisMax', 'pisMax'); bind('#activeOnly', 'activeOnly'); bind('#exp', 'exp'); bind('#cur', 'cur');
   bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max');
   $('#resetAll').addEventListener('click', resetAll);
   function setView(v) { S.view = v; $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v)); }
