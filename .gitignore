@@ -1,2 +1,5 @@
 # Licensed data for local use only (Freddie Mac MSIA overlay); never commit or publish
 map/private/
+
+# Fannie Mae DUS Disclose data is internal-use only absent a separate agreement
+map/fannie.js

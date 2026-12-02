@@ -26,6 +26,12 @@ termination and active-portfolio workbooks into `../hud_src/fha_terminations/` a
 2018 onward. Rows are linked to a located HAPster property by FHA number where possible, otherwise only by an exact,
 unique property-name/city/state/ZIP identity; all unmatched terminated loans remain in the file's `U` array.
 
+**Fannie Mae DUS Disclose (local only):** Fannie's terms restrict DUS Disclose data to internal use absent a separate
+agreement, so `map/fannie.js` is gitignored and must not be published. After downloading the latest Monthly Ongoing CSV
+through the registered DUS UI, run `python3 tools/build_fannie.py --ongoing FILE`; add one or more `--issuance FILE` inputs
+to carry at-issuance affordability fields where available. Inputs are cached under `../hud_src/fannie/`. The output keeps
+unmatched loans and labels conservative HUD/LIHTC address-name matches as high or medium confidence.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
