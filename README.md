@@ -32,6 +32,24 @@ address/name/distance links to HAPster HUD and LIHTC IDs. Section 515 maturity a
 Program Exit publication; unpublished 538 values stay null. Refresh it with `python3 tools/build_usda.py`; source files,
 Census batch-geocoder answers, match counts and caveats are kept in `../hud_src/usda/`.
 
+### Debt layers
+
+**Ginnie Mae multifamily debt:** `python3 tools/build_ginnie.py --input mfplmon4_YYYYMM.zip` builds `map/ginnie.js`
+from Ginnie Mae's latest monthly Multifamily Pool and Loan Portfolio Disclosure and joins FHA case numbers to HUD
+properties through `assets/hud_data.js`. The builder caches the ZIP under `../hud_src/ginnie/`. Ginnie currently requires
+a login for the production ZIP, so download it through the official Disclosure Data Download page before refreshing.
+
+**Terminated FHA multifamily mortgages:** `python3 tools/build_fha_terminations.py` downloads HUD's monthly FHA-BF90
+termination and active-portfolio workbooks into `../hud_src/fha_terminations/` and writes `map/fha_terminations.js`, keeping
+2018 onward. Rows are linked to a located HAPster property by FHA number where possible, otherwise only by an exact,
+unique property-name/city/state/ZIP identity; all unmatched terminated loans remain in the file's `U` array.
+
+**Fannie Mae DUS Disclose (local only):** Fannie's terms restrict DUS Disclose data to internal use absent a separate
+agreement, so `map/fannie.js` is gitignored and must not be published. After downloading the latest Monthly Ongoing CSV
+through the registered DUS UI, run `python3 tools/build_fannie.py --ongoing FILE`; add one or more `--issuance FILE` inputs
+to carry at-issuance affordability fields where available. Inputs are cached under `../hud_src/fannie/`. The output keeps
+unmatched loans and labels conservative HUD/LIHTC address-name matches as high or medium confidence.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
