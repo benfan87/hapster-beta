@@ -214,6 +214,7 @@ def read_4pct(root: Path):
 
 
 LOCAL_ALIASES = [
+    ("hchfc", "tx_harris_county", "Harris County housing funds"),
     ("houston housing authority", "tx_houston_housing_authority", "Houston Housing Authority"),
     ("houston housing finance", "tx_houston_hfc", "Houston Housing Finance Corporation"),
     ("city of houston", "tx_city_houston", "City of Houston housing funds"),
@@ -241,6 +242,9 @@ def program(name, desc):
     low = raw.lower()
     if re.search(r"federal home loan|\bfhlb\b|affordable housing program|\bahp\b", low):
         return "tx_fhlb_dallas_ahp", "FHLB Dallas Affordable Housing Program", "federal", "Texas", "https://www.fhlb.com/community-programs/ahp"
+    for text, key, label in LOCAL_ALIASES:
+        if text in low:
+            return key, label, "local", label.split()[0], None
     if "national housing trust" in low or re.search(r"\bnhtf\b", low):
         return "tx_tdhca_nhtf", "TDHCA National Housing Trust Fund", "state", "Texas", "https://www.tdhca.texas.gov/multifamily-direct-loan-program"
     if "tax credit assistance" in low or "tcap" in low:
@@ -260,9 +264,6 @@ def program(name, desc):
         return "tx_tdhca_direct_loan", "TDHCA Multifamily Direct Loan", "state", "Texas", "https://www.tdhca.texas.gov/multifamily-direct-loan-program"
     if "usda" in low or "rural development" in low:
         return "usda_rd", "USDA Rural Development", "federal", "United States", "https://www.rd.usda.gov/programs-services/multifamily-housing-programs"
-    for text, key, label in LOCAL_ALIASES:
-        if text in low:
-            return key, label, "local", label.split()[0], None
     public = re.search(r"\b(city|county|housing authority|housing finance|\bhfc\b|\bpfc\b|public facility|redevelopment|government)\b", low)
     if public:
         label = clean(name) or clean(desc) or "Local public funding"
@@ -401,10 +402,11 @@ def parse_pdfs(db, root):
         print(f"[{n}/{len(docs)}] parse application {num} ({path.stat().st_size:,} bytes)", flush=True)
         try:
             pages = pdftotext(path)
-            funds = []
-            for _, text in pages:
-                if "Schedule of Sources of Funds and Financing Narrative" in text:
-                    funds.extend(parse_funding_page(text))
+            funding_pages = [text for _, text in pages
+                             if "Schedule of Sources of Funds and Financing Narrative" in text]
+            # Revised forms are appended to many application PDFs. The last schedule is
+            # the latest applicant submission; summing every historical copy double-counts sources.
+            funds = parse_funding_page(funding_pages[-1]) if funding_pages else []
             mixes = parse_unit_mix(pages)
             seq = 0
             for f in funds:

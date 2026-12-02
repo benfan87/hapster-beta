@@ -1,14 +1,13 @@
-"""Build map/softfund.js: soft funding on California tax-credit deals, for HAPster's "Soft funding near here".
+"""Build soft-funding map data for HAPster's "Soft funding near here".
 
 Usage: python -I tools/build_softfund.py [--state CA|TX] PATH/TO/lihtc.sqlite [PATH/TO/eapp_unitmix.csv]
 
-Reads the LIHTC history database's funding tables (built from CTCAC staff reports and E-App workbooks, both
-public CTCAC documents) and writes, per CTCAC application that used soft money, its location, year, credit type,
-outcome and permanent soft sources. Staff-report sources (funded or recommended deals) win over the application's
-own list when both exist; deals with only an application are "applied". Rate, term and loan type come from the
-application's source list when it names the same program.
+The default CA mode reads the CTCAC history database. TX mode reads the same normalized tables from the TDHCA
+ingestion database and takes unit mixes from that database rather than the California E-App CSV. It writes, per
+application that used soft money, its location, year, credit type, outcome and permanent soft sources.
 
-Output: window.HAP_SOFT = {meta, P: [[key, name, type, jurisdiction, url]], D: [[app number, name, city, county,
+Output is window.HAP_SOFT in CA mode and window.HAP_SOFT_TX in TX mode, with the same shape:
+{meta, P: [[key, name, type, jurisdiction, url]], D: [[app number, name, city, county,
 lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, application url,
 [[program index, amount, loan type, rate, term months, name as written], ...], project index, housing type,
 set-aside], ...]}. Each P row also carries a statewide profile of the projects that used it (housing type, set-aside,

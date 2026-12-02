@@ -918,8 +918,8 @@
     "eligibility": "Activities authorized by the specific Trust Fund program and NOFA.",
     "stacking": "Subject to TDHCA underwriting and source-specific restrictions.",
     "how_awarded": "Program-specific TDHCA notices of funding availability.",
-    "latest_round": null,
-    "source_urls": ["https://www.tdhca.texas.gov/texas-housing-trust-fund"],
+    "latest_round": "The 2026-27 state Housing Trust Fund plan allocates current funds to Bootstrap and Amy Young Barrier Removal, not multifamily rental production; historical LIHTC sources must be checked against their vintage NOFA.",
+    "source_urls": ["https://www.tdhca.texas.gov/housing-trust-fund", "https://www.tdhca.texas.gov/htf-funding-sources-and-background"],
     "as_of": "2026-12-01",
     "confidence": "medium"
   },
@@ -935,7 +935,7 @@
     "stacking": "Commonly layered with LIHTC and public gap loans.",
     "how_awarded": "Competitive annual AHP General Fund round under the Implementation Plan scoring system.",
     "latest_round": "Current FHLB Dallas AHP application cycle; verify the annual Implementation Plan.",
-    "source_urls": ["https://www.fhlb.com/community-programs/ahp", "https://www.fhlb.com/WebAdmin/Test-Pages/Affordable-Housing-Program/AHP-Application"],
+    "source_urls": ["https://www.fhlb.com/ahp", "https://www.fhlb.com/getmedia/3e2a8bdc-3c7f-420d-9656-96b40b965b8d/AHP-Product-Sheet-2025.pdf"],
     "as_of": "2026-12-01",
     "confidence": "medium"
   },
@@ -967,7 +967,7 @@
     "stacking": "Frequently leveraged with LIHTC, bonds, local funds and project-based assistance.",
     "how_awarded": "National competitive HUD Choice Neighborhoods Implementation Grant NOFO.",
     "latest_round": "Verify the current HUD NOFO.",
-    "source_urls": ["https://www.hud.gov/hud-partners/public-indian-housing-choice-neighborhoods"],
+    "source_urls": ["https://www.hud.gov/program_offices/public_indian_housing/programs/ph/cn/grants"],
     "as_of": "2026-12-01",
     "confidence": "medium"
   },
@@ -1159,7 +1159,7 @@
     "stacking": "Often paired with 4% HTC; only a separately identified soft contribution is counted here.",
     "how_awarded": "Corporation application and board approval.",
     "latest_round": null,
-    "source_urls": ["https://www.traviscountytx.gov/health-human-services/corporations/housing-finance"],
+    "source_urls": ["https://corporations.traviscountytx.gov/corporations/housing"],
     "as_of": "2026-12-01",
     "confidence": "low"
   },
@@ -1319,7 +1319,7 @@
     "stacking": "May be layered with HTC and bond financing.",
     "how_awarded": "City solicitation and Council approval.",
     "latest_round": null,
-    "source_urls": ["https://www.corpuschristitx.gov/department-directory/housing-community-development/"],
+    "source_urls": ["https://www.corpuschristitx.gov/department-directory/planning-economic-development/community-development/funding-opportunities/", "https://www.corpuschristitx.gov/media/k4upbrgk/fy2027-py2026-home-nofa-rev-040126.pdf"],
     "as_of": "2026-12-01",
     "confidence": "low"
   }
