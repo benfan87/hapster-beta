@@ -52,6 +52,17 @@ body[data-theme="apple"] .sugg div:hover, body[data-theme="apple"] .sugg div.hi 
 body[data-theme="apple"] details { border: 0; }
 body[data-theme="apple"] summary { color: var(--ap-ink); }
 
+/* Panel tabs as a segmented control; key figures as grouped tiles */
+body[data-theme="apple"] .dtabs { background: #e8e8ed; border-radius: 9px; padding: 2px; gap: 0; border: 0; margin: 10px 0 14px; }
+body[data-theme="apple"] .dtab { border: 0; border-radius: 7px; padding: 5px 10px; color: var(--ap-ink); font-weight: 500; font-size: 12.5px; margin: 0; flex: 1 1 auto; text-align: center; }
+body[data-theme="apple"] .dtab.active { background: #fff; color: var(--ap-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+body[data-theme="apple"] .dtab .n { color: var(--ap-3); }
+body[data-theme="apple"] .tiles { gap: 8px; }
+body[data-theme="apple"] .tile { background: var(--ap-bg); border-radius: 12px; padding: 10px 12px; }
+body[data-theme="apple"] .tile b { font-size: 18px; letter-spacing: -.02em; }
+body[data-theme="apple"] .tile span { color: var(--ap-3); }
+body[data-theme="apple"] #sideBtn { color: var(--ap-blue); }
+
 /* Tabs as a segmented control */
 body[data-theme="apple"] .results-head { border-bottom: 1px solid var(--ap-hair); padding: 8px 12px; gap: 10px; }
 body[data-theme="apple"] .tabs { background: #e8e8ed; border-radius: 9px; padding: 2px; gap: 0; }
@@ -95,9 +106,9 @@ body[data-theme="apple"] details.sec { border-top: 1px solid var(--ap-hair); }
 body[data-theme="apple"] details.sec > summary { font-weight: 600; font-size: 14px; padding: 12px 0; }
 body[data-theme="apple"] details.sec > summary::before { color: var(--ap-3); }
 body[data-theme="apple"] .sec-body { padding-left: 0; }
-body[data-theme="apple"] .sec-body .contract { border: 0; background: var(--ap-bg); border-radius: 14px; padding: 12px 14px; }
-body[data-theme="apple"] .sec-body .contract .ckv { background: transparent; padding: 0; }
-body[data-theme="apple"] .sec-body .contract .crent tr.bedrow td { background: transparent; color: var(--ap-2); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+body[data-theme="apple"] .detail .contract { border: 0; background: var(--ap-bg); border-radius: 14px; padding: 12px 14px; }
+body[data-theme="apple"] .detail .contract .ckv { background: transparent; padding: 0; }
+body[data-theme="apple"] .detail .contract .crent tr.bedrow td { background: transparent; color: var(--ap-2); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 body[data-theme="apple"] .detail .callout .btn { border-color: var(--ap-blue); color: var(--ap-blue); }
 body[data-theme="apple"] .callout { color: var(--ap-2); }
 

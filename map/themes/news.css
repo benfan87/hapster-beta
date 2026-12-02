@@ -102,12 +102,20 @@ body[data-theme="news"] .rentvs tr.tot td { border-top: 2px solid var(--nw-ink);
 body[data-theme="news"] details.sec { border-top: 1px solid var(--nw-hair2); }
 body[data-theme="news"] details.sec > summary { font-family: var(--nw-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: var(--nw-ink); padding: 11px 0; }
 body[data-theme="news"] details.sec > summary .muted { font-size: 10.5px; letter-spacing: .06em; }
-body[data-theme="news"] .sec-body .contract { border: 1px solid var(--nw-hair2); border-radius: 0; background: var(--nw-paper); }
-body[data-theme="news"] .sec-body .contract .contract-head b { font-family: var(--nw-display); font-size: 15px; font-weight: 600; }
-body[data-theme="news"] .sec-body .contract .ckv dt { font-family: var(--nw-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--nw-3); }
-body[data-theme="news"] .sec-body .contract .crent tr.bedrow td { background: var(--nw-field-paper); font-family: var(--nw-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+body[data-theme="news"] .detail .contract { border: 1px solid var(--nw-hair2); border-radius: 0; background: var(--nw-paper); }
+body[data-theme="news"] .detail .contract .contract-head b { font-family: var(--nw-display); font-size: 15px; font-weight: 600; }
+body[data-theme="news"] .detail .contract .ckv dt { font-family: var(--nw-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--nw-3); }
+body[data-theme="news"] .detail .contract .crent tr.bedrow td { background: var(--nw-field-paper); font-family: var(--nw-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
 body[data-theme="news"] .callout { color: var(--nw-2); font-family: var(--nw-serif); }
 body[data-theme="news"] .sf-info { background: var(--nw-field-paper); border-radius: 0; }
+
+/* Panel tabs and tiles in the ledger register */
+body[data-theme="news"] .dtabs { border-bottom: 2px solid var(--nw-ink); gap: 14px; }
+body[data-theme="news"] .dtab { font-family: var(--nw-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .13em; font-weight: 600; color: var(--nw-3); padding: 6px 0; margin-bottom: -2px; border-bottom-width: 2px; }
+body[data-theme="news"] .dtab.active { color: var(--nw-ink); border-bottom-color: var(--nw-navy); }
+body[data-theme="news"] .tile { background: transparent; border: 0; border-top: 1px solid var(--nw-hair2); border-radius: 0; padding: 8px 2px 0; }
+body[data-theme="news"] .tile b { font-family: var(--nw-display); font-weight: 600; font-size: 22px; letter-spacing: -.02em; }
+body[data-theme="news"] .tile span { font-family: var(--nw-mono); letter-spacing: .1em; color: var(--nw-3); }
 
 /* Map chrome: square, paper, hairline */
 body[data-theme="news"] .legend, body[data-theme="news"] .mapopts { border-radius: 0; background: rgba(252, 250, 247, .94); border: 1px solid var(--nw-hair2); box-shadow: var(--nw-shadow); font-family: var(--nw-mono); font-size: 10.5px; letter-spacing: .03em; }

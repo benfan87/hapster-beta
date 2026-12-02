@@ -15,6 +15,40 @@
   body.detail-open .detail { position: relative; top: auto; right: auto; bottom: auto; width: auto; height: 100%; box-shadow: none; }
 }
 
+/* Print: the open property, full width, nothing else */
+@media print {
+  .top, .side, .main, .close, .dtabs, .callout, .leaflet-container { display: none !important; }
+  .layout { display: block !important; height: auto !important; }
+  .detail { position: static !important; width: auto !important; height: auto !important; box-shadow: none !important; border: 0 !important; }
+  .detail-scroll { position: static !important; overflow: visible !important; padding: 0 !important; }
+  details.sec { break-inside: avoid; }
+  body { background: #fff !important; }
+}
+
+/* Sidebar toggle (desktop) */
+.desktop-only { display: inline-block; }
+@media (max-width: 900px) { .desktop-only { display: none; } }
+@media (min-width: 901px) {
+  body.side-hidden .side { display: none; }
+  body.side-hidden .layout { grid-template-columns: minmax(0, 1fr); }
+  body.side-hidden.detail-open .layout { grid-template-columns: minmax(0, 1fr) min(var(--detail-w, clamp(380px, 34vw, 560px)), 48vw); }
+}
+
+/* Property panel: key figures, then tabs, then one pane */
+.dwhere { margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.tile { background: #f4f6f9; border-radius: 8px; padding: 8px 10px; min-width: 0; }
+.tile b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile span { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; }
+.dtabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); margin: 4px 0 12px; }
+.dtab { border: 0; border-bottom: 2px solid transparent; background: none; padding: 7px 9px; font-size: 13px; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.dtab:hover { color: var(--ink); }
+.dtab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.dtab .n { color: var(--muted); font-weight: 400; font-size: 11px; margin-left: 2px; }
+.dpane > .sec-body { padding-left: 0; }
+.dpane details.sec:first-of-type { margin-top: 0; }
+.dpane .contract:first-child { margin-top: 0; }
+
 /* Look switcher in the header */
 .look { display: flex; align-items: center; gap: 2px; font-size: 12px; margin-right: 6px; }
 .look .muted { color: #c7cfdd; margin-right: 4px; }
@@ -45,16 +79,16 @@ details.sec[open] > summary::before { transform: rotate(90deg); }
 details.sec > summary .muted { font-weight: 400; font-size: 12px; }
 .sec-body { padding: 0 0 12px 16px; }
 .sec-body .mini { width: 100%; }
-.sec-body .contract { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
-.sec-body .contract .mini { margin-top: 6px; }
+.detail .contract { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
+.detail .contract .mini { margin-top: 6px; }
 /* The classic contract card: facts grid, then every rent line by bedroom */
-.sec-body .contract .contract-head { align-items: baseline; }
-.sec-body .contract .contract-head .b.out { font-size: 10.5px; }
-.sec-body .contract .ckv { grid-template-columns: 168px 1fr; font-size: 12px; margin: 6px 0 2px; }
-.sec-body .contract .crent th, .sec-body .contract .crent td { padding: 3px 6px; }
-.sec-body .contract .crent tr.bedrow td { background: #f6f8fb; padding-top: 5px; }
-.sec-body .contract .crent td.srccell { white-space: normal; min-width: 140px; color: var(--muted); font-size: 11px; }
-.sec-body .contract .scrollx { overflow-x: auto; }
+.detail .contract .contract-head { align-items: baseline; }
+.detail .contract .contract-head .b.out { font-size: 10.5px; }
+.detail .contract .ckv { grid-template-columns: 168px 1fr; font-size: 12px; margin: 6px 0 2px; }
+.detail .contract .crent th, .detail .contract .crent td { padding: 3px 6px; }
+.detail .contract .crent tr.bedrow td { background: #f6f8fb; padding-top: 5px; }
+.detail .contract .crent td.srccell { white-space: normal; min-width: 140px; color: var(--muted); font-size: 11px; }
+.detail .contract .scrollx { overflow-x: auto; }
 .sec-body tr.dim td { color: var(--muted); }
 .sec-body td.wrap { white-space: normal; }
 .detail .callout { background: none; border: 0; padding: 0; margin-top: 14px; }

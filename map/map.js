@@ -124,7 +124,10 @@ function start(HUD, LIH, SAF, RENT, MT) {
   };
 
   /* ---------- state ---------- */
-  const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', spon: -1 });
+  const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', spon: -1,
+    pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '' });
+  // LIHTC Year 15: the end of the compliance period, placed-in-service year + 14 (the convention the classic map used).
+  const y15At = e => (e.lih && e.lih[7]) ? e.lih[7] + 14 : null;
   const S = Object.assign(DEF(), { radius: 5, ctr: null, view: 'near', sel: null, selE: null, limit: 300, br: 2, sort: { near: { i: 'd', d: 1 }, view: { i: 'name', d: 1 } } });
   // Map layers are not filters: "Reset all" leaves them alone, but a layer that is off also leaves the lists.
   const MAPOPT = { hud: true, lih: true, qct: false, dda: false };
@@ -140,6 +143,9 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (ok(S.pisMin) || ok(S.pisMax)) { const y = e.lih && e.lih[7]; if (!y || (ok(S.pisMin) && y < +S.pisMin) || (ok(S.pisMax) && y > +S.pisMax)) return false; }
     if (S.activeOnly && !(e.h && e.h[15])) return false;
     if (S.exp) { const d = e.h && e.h[17]; if (!d || d > addYears(+S.exp)) return false; }
+    if (ok(S.pfMin) || ok(S.pfMax)) { const v = pctF(e); if (!ok(v) || (ok(S.pfMin) && v * 100 < +S.pfMin) || (ok(S.pfMax) && v * 100 > +S.pfMax)) return false; }
+    if (ok(S.psMin) || ok(S.psMax)) { const v = pctS(e); if (!ok(v) || (ok(S.psMin) && v * 100 < +S.psMin) || (ok(S.psMax) && v * 100 > +S.psMax)) return false; }
+    if (ok(S.y15Max)) { const y = y15At(e); if (!y || y > +S.y15Max) return false; }
     return true;
   }
 
@@ -177,6 +183,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     ] : []),
     C('lih', 'LIHTC', r => r.e.lih ? r.e.lih[7] : null, { f: r => esc(lihTxt(r.e.lih)), tip: 'Placed-in-service year and credit type (HUD LIHTC database and state award lists)' }),
     C('liu', 'Low-income units', r => r.e.lih ? r.e.lih[6] : null, { num: 1, f: r => int(r.e.lih && r.e.lih[6]) }),
+    C('y15', 'LIHTC Year 15', r => y15At(r.e), { num: 1, f: r => y15At(r.e) ?? '–', tip: 'End of the LIHTC compliance period: placed-in-service year + 14' }),
     C('docs', 'HUD contract', r => contractTxt(r.e), { tip: 'Active contract types in HUD\'s Section 8 / multifamily files' }),
     C('next', 'Term ends', r => r.e.h ? r.e.h[16] : null, { tip: 'Earliest current-term expiration among the property\'s active contracts' }),
     C('ov', 'Overall exp.', r => r.e.h ? r.e.h[17] : null, { tip: 'Earliest overall contract expiration, including remaining option terms' }),
@@ -241,7 +248,8 @@ function start(HUD, LIH, SAF, RENT, MT) {
   function renderSummary(rows) {
     if (S.view === 'view' && INVIEW.length > LIST_CAP) rows = INVIEW;
     const nH = rows.filter(r => r.e.hud).length, nL = rows.filter(r => r.e.lih).length, nB = rows.filter(r => r.e.hud && r.e.lih).length;
-    const mix = `${plural(rows.length, 'place')} · ${nH.toLocaleString()} HUD · ${nL.toLocaleString()} LIHTC (${nB.toLocaleString()} at a HUD property)`;
+    const units = rows.reduce((a, r) => a + (ok(r.e.units) ? r.e.units : 0), 0);
+    const mix = `${plural(rows.length, 'place')} · ${nH.toLocaleString()} HUD · ${nL.toLocaleString()} LIHTC (${nB.toLocaleString()} at a HUD property)${units ? ` · ${int(units)} units` : ''}`;
     $('#summary').innerHTML = S.view === 'near'
       ? (S.ctr ? `Within ${S.radius} mi of <b>${esc(S.ctr.label)}</b>: ${mix}` : 'Search for any property, address or ZIP, or drop a pin, to list everything within the radius.')
       : `In the part of the map in view: ${mix}`;
@@ -371,7 +379,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
   /* ---------- selection and detail ---------- */
   function selectEnt(e, fromTable) {
     S.sel = e.key; S.selE = e;
-    history.replaceState(null, '', e.pin ? location.pathname + location.search : '#sel=' + encodeURIComponent(e.key));
+    writeHash();
     $$('#ctbl tbody tr').forEach(tr => tr.classList.toggle('sel', tr.dataset.id === e.key));
     if (!fromTable) { const tr = $$('#ctbl tbody tr').find(tr => tr.dataset.id === e.key); if (tr) tr.scrollIntoView({ block: 'nearest' }); }
     renderDetail(e);
@@ -473,23 +481,26 @@ function start(HUD, LIH, SAF, RENT, MT) {
   }
   const contact = c => !c ? '' : [c[0] && `<b>${esc(c[0])}</b>${c[1] ? ` <span class="muted">· ${esc(c[1])}</span>` : ''}`, c[2] && esc(c[2]),
     c[3] && `<a href="tel:${esc(String(c[3]).replace(/[^0-9+]/g, ''))}">${esc(c[3])}</a>`, c[4] && `<a href="mailto:${esc(c[4])}">${esc(c[4])}</a>`].filter(Boolean).join('<br>');
-  function moreHtml(d, pending) {
-    if (!d) return pending ? '<p class="hint">Loading contracts, contacts and financing…</p>' : '';
-    let x = '';
+  // The per-state detail as four panes (contracts, contacts, financing, LIHTC records); the tabbed panel places them.
+  function detailParts(d) {
+    const p = { contracts: '', contacts: '', fha: '', lihtc: '', nC: 0, nAct: 0, nF: 0, nL: 0 };
+    if (!d) return p;
     if (d.c.length) {
-      // Open by default: the contracts are what a HAP buyer opens a property for (client feedback, 2026-12-01).
-      const act = d.c.filter(c => c[3] === 'Active').length;
-      x += sec(`Contracts <span class="muted">· ${act} active${d.c.length > act ? `, ${d.c.length - act} other` : ''}</span>`,
-        d.c.map(contractCard).join('') + `<p class="hint">Rents are monthly per unit. Reported = HUD's contract rent / utility allowance file${RENT && RENT.meta.rent_file ? ` (as of ${esc(RENT.meta.rent_file)})` : ''}; Verified = a reviewed HUD document; Estimate = assistance-file FMR × HUD's gross-rent/FMR %, gross only. HUD publishes no last-approved RCS or market-reset date.</p>`, true);
+      p.nC = d.c.length; p.nAct = d.c.filter(c => c[3] === 'Active').length;
+      p.contracts = d.c.map(contractCard).join('') + `<p class="hint">Rents are monthly per unit. Reported = HUD's contract rent / utility allowance file${RENT && RENT.meta.rent_file ? ` (as of ${esc(RENT.meta.rent_file)})` : ''}; Verified = a reviewed HUD document; Estimate = assistance-file FMR × HUD's gross-rent/FMR %, gross only. HUD publishes no last-approved RCS or market-reset date.</p>`;
     }
-    if (d.ow || d.ag) x += sec('Owner &amp; management contacts', `<dl class="kv">${d.ow ? `<dt>Owner</dt><dd>${contact(d.ow)}</dd>` : ''}${d.os ? `<dt>Owner since</dt><dd>${esc(d.os)}</dd>` : ''}${d.ag ? `<dt>Management</dt><dd>${contact(d.ag)}</dd>` : ''}${d.of ? `<dt>HUD office</dt><dd>${esc(d.of)}</dd>` : ''}</dl>` +
-      '<p class="hint">HUD\'s Section 8 property file. The owner is usually a single-asset entity; confirm control with state entity records.</p>');
-    if (d.f.length) x += sec(`FHA financing <span class="muted">· ${d.f.length}</span>`, '<table class="mini"><thead><tr><th>FHA #</th><th>Type</th><th>Matures</th><th class="num">Rate</th><th class="num">Balance</th></tr></thead><tbody>' +
-      d.f.map(([no, type, end, mat, rate, amt, upb, flags]) => `<tr><td>${esc(no)}</td><td class="wrap">${esc(type || '')}${flags ? `<div class="muted">${esc(flags)}</div>` : ''}${end ? `<div class="muted">endorsed ${esc(end)}</div>` : ''}</td><td>${esc(mat || '')}</td><td class="num">${ok(rate) ? (+rate).toFixed(2) + '%' : '–'}</td><td class="num">${usd(upb ?? amt)}</td></tr>`).join('') + '</tbody></table>');
-    if (d.l.length) x += sec(`LIHTC records <span class="muted">· ${d.l.length}</span>`, '<table class="mini"><thead><tr><th>Record</th><th class="num">Alloc.</th><th class="num">PIS</th><th class="num">LI units</th></tr></thead><tbody>' +
-      d.l.map(([proj, where, id, alloc, pis, credit, , , li, , url, tier]) => `<tr${tier === 2 ? ' class="dim"' : ''}><td class="wrap">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(proj || 'LIHTC record')}</a>` : esc(proj || 'LIHTC record')}<div class="muted">${[where && esc(where), id && esc(id), credit && esc(credit), tier === 2 && 'possible match'].filter(Boolean).join(' · ')}</div></td><td class="num">${alloc ?? '–'}</td><td class="num">${pis ?? '–'}</td><td class="num">${int(li)}</td></tr>`).join('') + '</tbody></table>');
-    return x;
+    if (d.ow || d.ag) p.contacts = `<dl class="kv">${d.ow ? `<dt>Owner</dt><dd>${contact(d.ow)}</dd>` : ''}${d.os ? `<dt>Owner since</dt><dd>${esc(d.os)}</dd>` : ''}${d.ag ? `<dt>Management</dt><dd>${contact(d.ag)}</dd>` : ''}${d.of ? `<dt>HUD office</dt><dd>${esc(d.of)}</dd>` : ''}</dl>` +
+      '<p class="hint">HUD\'s Section 8 property file. The owner is usually a single-asset entity; confirm control with state entity records.</p>';
+    if (d.f.length) { p.nF = d.f.length; p.fha = '<table class="mini"><thead><tr><th>FHA #</th><th>Type</th><th>Matures</th><th class="num">Rate</th><th class="num">Balance</th></tr></thead><tbody>' +
+      d.f.map(([no, type, end, mat, rate, amt, upb, flags]) => `<tr><td>${esc(no)}</td><td class="wrap">${esc(type || '')}${flags ? `<div class="muted">${esc(flags)}</div>` : ''}${end ? `<div class="muted">endorsed ${esc(end)}</div>` : ''}</td><td>${esc(mat || '')}</td><td class="num">${ok(rate) ? (+rate).toFixed(2) + '%' : '–'}</td><td class="num">${usd(upb ?? amt)}</td></tr>`).join('') + '</tbody></table>'; }
+    if (d.l.length) { p.nL = d.l.length; p.lihtc = '<table class="mini"><thead><tr><th>Record</th><th class="num">Alloc.</th><th class="num">PIS</th><th class="num">LI units</th></tr></thead><tbody>' +
+      d.l.map(([proj, where, id, alloc, pis, credit, , , li, , url, tier]) => `<tr${tier === 2 ? ' class="dim"' : ''}><td class="wrap">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(proj || 'LIHTC record')}</a>` : esc(proj || 'LIHTC record')}<div class="muted">${[where && esc(where), id && esc(id), credit && esc(credit), tier === 2 && 'possible match'].filter(Boolean).join(' · ')}</div></td><td class="num">${alloc ?? '–'}</td><td class="num">${pis ?? '–'}</td><td class="num">${int(li)}</td></tr>`).join('') + '</tbody></table>'; }
+    return p;
   }
+  // The panel's tab: remembered in this browser, so someone who lives in Contracts lands there on every property.
+  let DTAB = 'overview';
+  try { DTAB = localStorage.getItem('hap.dtab') || 'overview'; } catch (_) { /* private mode */ }
+  const dsec = (title, body) => `<h3>${title}</h3>${body}`;
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
   let SOFT = null, softLoading = null;
@@ -610,9 +621,9 @@ function start(HUD, LIH, SAF, RENT, MT) {
     const h = e.h, q = e.lih;
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const at = e.pin ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}` : where || `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`;
-    let x = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}` +
+    const head = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted dwhere">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}` +
       (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>';
-    x += '<dl class="kv">';
+    let x = '<dl class="kv">';
     if (e.spon >= 0) x += `<dt>Owner group</dt><dd><b>${esc(sponLabel(e.spon))}</b> · ${(SP_N.get(e.spon) || 0).toLocaleString()} properties${S.spon === e.spon ? '' : ` · <button class="link" data-spon="${e.spon}">show all</button>`}</dd>`;
     if (e.owner) x += `<dt>Owner</dt><dd>${esc(e.owner)}</dd>`;
     if (e.mgmt) x += `<dt>Management</dt><dd>${esc(e.mgmt)}</dd>`;
@@ -622,15 +633,36 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (ZN && !e.pin && e.zone) x += `<dt>2027 QCT/DDA</dt><dd>${zoneTxt(e.zone)}</dd>`;
     if (e.hud) x += `<dt>HUD ID</dt><dd>${esc(e.id || '–')}</dd>`;
     x += '</dl>';
-    const d = detOf(e), pending = !d && e.hud && e.st && !DETFAIL.has(e.st);
-    if (!e.pin) x += rentsHtml(e);
-    x += freddieHtml(e) + softHtml(e);
-    if (!e.pin) x += fmrDetailHtml(e, !!(e.id && RT[e.id])) + moreHtml(d, pending);
-    if (e.approx) x += '<p class="note">Location approximate (ZIP or area centre), so distances are rough.</p>';
+    const d = detOf(e), pending = !d && e.hud && e.st && !DETFAIL.has(e.st), P = detailParts(d);
+    const hasRents = !!(e.id && RT[e.id]);
+    // Key figures first: what a buyer scans before anything else.
+    const tiles = [];
+    if (e.units != null) tiles.push([int(e.units), 'units']);
+    if (hasRents && ok(pctF(e))) tiles.push([pct(pctF(e)), '% of FMR']);
+    if (hasRents && ok(pctS(e))) tiles.push([pct(pctS(e)), '% of SAFMR']);
+    if (h && h[17]) tiles.push([esc(h[17]), 'overall exp.']);
+    if (h) tiles.push([h[15] ? `${h[15]} ${esc(h[14] || '')}`.trim() : 'None', h[15] === 1 ? 'active contract' : 'active contracts']);
+    if (q && q[7]) { tiles.push([q[7], 'LIHTC placed in service']); tiles.push([y15At(e), 'LIHTC Year 15']); }
+    if (ZN && !e.pin && e.zone) tiles.push([zoneTxt(e.zone), '2027']);
+    const tileHtml = tiles.length ? `<div class="tiles">${tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : '';
     const isCtr = S.ctr && S.ctr.key === e.key;
-    if (!isCtr) x += `<div class="callout"><button class="btn small" data-center="${esc(e.key)}">List everything within ${S.radius} mi of here</button></div>`;
+    const callout = (e.approx ? '<p class="note">Location approximate (ZIP or area centre), so distances are rough.</p>' : '') +
+      (isCtr ? '' : `<div class="callout"><button class="btn small" data-center="${esc(e.key)}">List everything within ${S.radius} mi of here</button></div>`);
+    const loading = '<p class="hint">Loading contracts, contacts and financing…</p>';
+    const soft = softHtml(e), fred = freddieHtml(e);
+    const tabs = [{ id: 'overview', label: 'Overview', html: x + (e.pin ? '' : rentsHtml(e)) + callout }];
+    if (e.hud && (pending || P.nC)) tabs.push({ id: 'contracts', label: 'Contracts', n: P.nC || null, html: pending ? loading : P.contracts });
+    if (!e.pin && (hasRents ? fmrDetailHtml(e, true) : safRow(e))) tabs.push({ id: 'rents', label: 'Rents & FMR', html: hasRents ? fmrDetailHtml(e, true) : rentsHtml(e) });
+    if (e.hud && (pending || P.contacts)) tabs.push({ id: 'contacts', label: 'Contacts', html: pending ? loading : P.contacts });
+    if ((e.hud && (pending || P.nF)) || fred) tabs.push({ id: 'fha', label: 'Financing', n: P.nF || null, html: (pending ? loading : P.fha) + fred });
+    if (e.hud && (pending || P.nL)) tabs.push({ id: 'lihtc', label: 'LIHTC', n: P.nL || null, html: pending ? loading : P.lihtc });
+    if (soft) tabs.push({ id: 'soft', label: 'Soft funding', html: soft });
+    const cur = tabs.find(t => t.id === DTAB) ? DTAB : 'overview';
+    const bar = tabs.length > 1 ? `<div class="dtabs" role="tablist">${tabs.map(t => `<button class="dtab${t.id === cur ? ' active' : ''}" role="tab" aria-selected="${t.id === cur}" data-dtab="${t.id}">${t.label}${t.n ? ` <span class="n">${t.n}</span>` : ''}</button>`).join('')}</div>` : '';
+    const pane = tabs.find(t => t.id === cur);
+    // details.sec inside a pane (the FMR-by-bedroom and soft-funding blocks) keep their open state across re-renders
     const open = new Set($$('#detailBody details.sec[open] summary').map(el => el.textContent));
-    $('#detailBody').innerHTML = x;
+    $('#detailBody').innerHTML = head + tileHtml + bar + `<div class="dpane">${pane.html.replace(/<details class="sec"( open)?><summary>/g, '<details class="sec" open><summary>')}</div>`;
     $$('#detailBody details.sec').forEach(el => { if (open.has($('summary', el).textContent)) el.open = true; });
     $('#detail').hidden = false;
     if (!document.body.classList.contains('detail-open')) { document.body.classList.add('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); }
@@ -638,6 +670,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     if (!SOFT && (e.st === 'CA' || e.pin)) loadSoft().then(x => { if (x && S.selE === e) renderDetail(e); });
   }
   $('#detailBody').addEventListener('click', ev => {
+    const t = ev.target.closest('[data-dtab]'); if (t && S.selE) { DTAB = t.dataset.dtab; try { localStorage.setItem('hap.dtab', DTAB); } catch (_) { /* private mode */ } renderDetail(S.selE); return; }
     const b = ev.target.closest('[data-center]'); if (b) { const e = b.dataset.center === 'pin' ? S.selE : ENT.get(b.dataset.center); if (e) setCenter(e); }
     const g = ev.target.closest('[data-spon]'); if (g) filterToSponsor(+g.dataset.spon);
     const sf = ev.target.closest('[data-sf]'); if (sf && S.selE) { S.sfScope = sf.dataset.sf; S.sfAll = false; renderDetail(S.selE); }
@@ -652,7 +685,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     syncControls(); refresh();
   }
   $('#f-spon').addEventListener('click', e => { if (e.target.dataset.clearSpon != null) { S.spon = -1; syncControls(); refresh(); } });
-  function closeDetail() { $('#detail').hidden = true; document.body.classList.remove('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); S.sel = null; S.selE = null; history.replaceState(null, '', location.pathname + location.search); $$('#ctbl tbody tr.sel').forEach(tr => tr.classList.remove('sel')); drawDots(); }
+  function closeDetail() { $('#detail').hidden = true; document.body.classList.remove('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); S.sel = null; S.selE = null; writeHash(); $$('#ctbl tbody tr.sel').forEach(tr => tr.classList.remove('sel')); drawDots(); }
   $('#closeDetail').addEventListener('click', closeDetail);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || $('#about').open) return;
@@ -678,12 +711,32 @@ function start(HUD, LIH, SAF, RENT, MT) {
     stateF.value = S.stf; fillCounties();
     $('#zone').value = S.zone; $('#type').value = S.type; $('#minUnits').value = S.minUnits; $('#pisMin').value = S.pisMin; $('#pisMax').value = S.pisMax;
     $('#activeOnly').checked = S.activeOnly; $('#exp').value = S.exp; $('#radius').value = S.radius;
+    for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max']) $('#' + k).value = S[k];
     $('#f-spon').innerHTML = S.spon >= 0 ? `<span class="chip">${esc(sponLabel(S.spon))} <span class="n">${(SP_N.get(S.spon) || 0).toLocaleString()}</span><button class="link" data-clear-spon title="Remove">×</button></span>` : '<span class="muted">All owners</span>';
   }
   function renderCtr() {
     $('#ctrInfo').innerHTML = S.ctr ? `Area: <b>${esc(S.ctr.label)}</b> · ${S.radius} mi · see the Nearby tab` : 'No area set. Pick a search result or drop a pin to list everything within the radius.';
-    const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.spon >= 0].filter(Boolean).length;
+    const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.spon >= 0,
+      ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max)].filter(Boolean).length;
     $('#filtersBtn').textContent = n ? `Filters (${n})` : 'Filters';
+  }
+  // The screen in the address bar: area, radius, tab, every non-default filter and the open property, so a colleague
+  // opens exactly what you see. replaceState does not fire hashchange, so writing it never re-reads it.
+  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max'];
+  let hashLock = false;
+  function writeHash() {
+    if (hashLock) return;
+    const h = new URLSearchParams(), d = DEF();
+    if (S.sel && S.sel !== 'pin') h.set('sel', S.sel);
+    if (S.ctr) { h.set('c', `${S.ctr.lat.toFixed(5)},${S.ctr.lon.toFixed(5)}`); if (S.ctr.label) h.set('cl', S.ctr.label); }
+    if (S.radius !== 5) h.set('r', String(S.radius));
+    if (S.view !== 'near') h.set('v', S.view);
+    for (const k of HASH_KEYS) if (S[k] !== d[k] && S[k] !== '') h.set(k, String(S[k]));
+    if (S.activeOnly) h.set('active', '1');
+    if (S.spon >= 0) h.set('spon', String(S.spon));
+    if (S.br !== 2) h.set('br', String(S.br));
+    const next = h.toString() ? '#' + h : location.pathname + location.search;
+    if (next !== location.hash && !(next === location.pathname + location.search && !location.hash)) history.replaceState(null, '', next);
   }
   function refresh() {
     S.limit = 300;
@@ -691,6 +744,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     INVIEW = S.view === 'view' ? viewRows() : [];
     renderCtr(); drawRing(); drawDots(); renderTable();
     if (S.selE && !$('#detail').hidden) renderDetail(S.selE);
+    writeHash();
   }
   function fitState() {
     if (!S.stf) return map.fitBounds([[24.5, -124.8], [49.4, -66.9]]);
@@ -794,6 +848,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
   $$('[data-r]').forEach(b => b.addEventListener('click', () => { S.radius = +b.dataset.r; syncControls(); refresh(); }));
   const bind = (id, k) => $(id).addEventListener('change', e => { S[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; syncControls(); refresh(); });
   bind('#type', 'type'); bind('#zone', 'zone'); bind('#minUnits', 'minUnits'); bind('#pisMin', 'pisMin'); bind('#pisMax', 'pisMax'); bind('#activeOnly', 'activeOnly'); bind('#exp', 'exp');
+  bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max');
   $('#resetAll').addEventListener('click', resetAll);
   function setView(v) { S.view = v; $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v)); }
   $$('.tab').forEach(t => t.addEventListener('click', () => { setView(t.dataset.view); refresh(); }));
@@ -854,14 +909,42 @@ function start(HUD, LIH, SAF, RENT, MT) {
     requestAnimationFrame(() => map.invalidateSize({ pan: false }));
   }
   $('#look').addEventListener('click', e => { const b = e.target.closest('button[data-theme]'); if (b) setTheme(b.dataset.theme, true); });
-  { const q = new URLSearchParams(location.search).get('theme'); let saved = ''; try { saved = localStorage.getItem('hap.theme') || ''; } catch (_) { /* private mode */ } setTheme(q != null ? q : saved, false); }
+  // Apple is the default look (Ben's pick, 2026-12-01); "classic" and "news" stay selectable.
+  { const q = new URLSearchParams(location.search).get('theme'); let saved = null; try { saved = localStorage.getItem('hap.theme'); } catch (_) { /* private mode */ } setTheme(q != null ? (q === 'classic' ? '' : q) : saved == null ? 'apple' : saved, false); }
+  // Filters sidebar: hidden with one click so the map and the list get the room; remembered in this browser.
+  function setSide(hidden, save) {
+    document.body.classList.toggle('side-hidden', hidden);
+    $('#sideBtn').textContent = hidden ? 'Show filters' : 'Hide filters';
+    $('#sideBtn').setAttribute('aria-expanded', String(!hidden));
+    if (save) { try { localStorage.setItem('hap.side', hidden ? 'hidden' : ''); } catch (_) { /* private mode */ } }
+    requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+  }
+  $('#sideBtn').addEventListener('click', () => setSide(!document.body.classList.contains('side-hidden'), true));
+  { let s = ''; try { s = localStorage.getItem('hap.side') || ''; } catch (_) { /* private mode */ } setSide(s === 'hidden', false); }
 
   /* ---------- go ---------- */
   syncControls();
-  refresh();
+  hashLock = true; refresh(); hashLock = false;   // the first draw must not overwrite an incoming share link
   const fromHash = () => {
-    const m = /sel=([^&]+)/.exec(location.hash), e0 = m && ENT.get(decodeURIComponent(m[1]));
+    const h = new URLSearchParams(location.hash.slice(1));
+    hashLock = true;
+    let changed = false;
+    for (const k of HASH_KEYS) if (h.has(k)) { S[k] = h.get(k); changed = true; }
+    if (h.has('active')) { S.activeOnly = h.get('active') === '1'; changed = true; }
+    if (h.has('spon')) { S.spon = +h.get('spon'); changed = true; }
+    if (h.has('br')) { S.br = +h.get('br'); $('#safBr').value = String(S.br); changed = true; }
+    if (h.has('r') && +h.get('r') > 0) { S.radius = +h.get('r'); changed = true; }
+    const c = h.get('c') && h.get('c').split(',').map(Number);
+    if (c && c.length === 2 && c.every(isFinite)) { S.ctr = { lat: c[0], lon: c[1], label: h.get('cl') || 'Shared pin', key: 'pin' }; changed = true; }
+    if (h.has('v')) { setView(h.get('v') === 'view' ? 'view' : 'near'); changed = true; }
+    if (changed) {
+      syncControls(); refresh();
+      if (S.ctr && !h.has('sel')) map.fitBounds(L.latLng(S.ctr.lat, S.ctr.lon).toBounds(S.radius * 1609.344 * 2), { padding: [20, 20] });
+    }
+    const e0 = h.get('sel') && ENT.get(h.get('sel'));
     if (e0 && e0.key !== S.sel && e0.lat != null) { map.setView([e0.lat, e0.lon], 13); selectEnt(e0, false); }
+    hashLock = false;
+    writeHash();
   };
   fromHash();
   window.addEventListener('hashchange', fromHash);
