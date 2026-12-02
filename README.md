@@ -16,6 +16,22 @@ Data files HAPster loads (all public HUD data):
 - `map/rents.js` and `map/detail/<ST>.js` (split from `assets/hud_data.js`): `python -I tools/build_map_detail.py`,
   re-run after any rebuild of `assets/hud_data.js`.
 
+### Place layers
+
+`map/oz.js` flags HUD properties and LIHTC projects inside the Treasury/CDFI 2018 Qualified Opportunity Zones and stores
+the 2010 tract GEOID. Refresh it with `python3 tools/build_oz.py`; the designated-tract workbook and Census TIGER/Line
+2010 tract files are cached in `../hud_src/oz/`, whose `NOTES.md` records coverage and caveats.
+
+`map/flood.js` stores the FEMA NFHL layer-28 flood-zone code and Special Flood Hazard Area flag at every HUD/LIHTC point.
+Refresh or resume it with `python3 tools/build_flood.py` (optionally `--max-new N` for a bounded run). Successful point
+answers are committed individually to `../hud_src/flood/nfhl_points.sqlite3`; coverage and service caveats are recorded in
+that directory's `NOTES.md`.
+
+`map/usda.js` contains USDA Rural Development Section 515 and Section 538 properties, including unmatched RD points, and
+address/name/distance links to HAPster HUD and LIHTC IDs. Section 515 maturity and prepayment fields come from USDA's MFH
+Program Exit publication; unpublished 538 values stay null. Refresh it with `python3 tools/build_usda.py`; source files,
+Census batch-geocoder answers, match counts and caveats are kept in `../hud_src/usda/`.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
