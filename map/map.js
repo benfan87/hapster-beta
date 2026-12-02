@@ -187,9 +187,10 @@ function start(HUD, LIH, SAF, RENT, MT) {
     C('id', 'ID', r => r.e.id || r.e.lihId, { tip: 'HUD property ID, else the LIHTC id' }),
   ];
   // Columns shown by default; the rest are one click away under "Columns" and always in the CSV.
-  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'pm', 'saf150', 'ov', 'spon'];
+  // The 60% maximum shows as dollars by default (Ben, 2026-12-01); the ratio column stays under "Columns".
+  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'pf', 'ps', 'm60', 'saf150', 'ov', 'spon'];
   let SHOWCOL = new Set(DEF_COLS);
-  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.pm')) { SHOWCOL.add('pm'); localStorage.setItem('hap.cols.pm', '1'); } } } catch (_) { /* private mode */ }
+  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.m60')) { SHOWCOL.delete('pm'); SHOWCOL.add('m60'); localStorage.setItem('hap.cols.m60', '1'); } } } catch (_) { /* private mode */ }
   const visCols = () => COLS.filter(c => SHOWCOL.has(c.k));
   const VIEWS = { near: { rows: () => NEAR, get cols() { return visCols(); } }, view: { rows: () => INVIEW, get cols() { return visCols().filter(c => c.k !== 'd' || S.ctr); } } };
   const ttl = c => c.tf ? c.tf() : c.t;
@@ -376,7 +377,8 @@ function start(HUD, LIH, SAF, RENT, MT) {
     renderDetail(e);
     $('.detail-scroll').scrollTop = 0;
     // Frame the place and the radius circle, keeping clear of the detail panel that covers the map's right side.
-    const padR = Math.min($('#detail').offsetWidth, $('#map').offsetWidth * 0.7) + 20, pts = [[e.lat, e.lon]];
+    // The panel has its own column on desktop, so the map needs no padding for it; on phones it overlays the map.
+    const padR = (innerWidth > 900 ? 0 : Math.min($('#detail').offsetWidth, $('#map').offsetWidth * 0.7)) + 20, pts = [[e.lat, e.lon]];
     if (S.ctr) { const c = L.latLng(S.ctr.lat, S.ctr.lon).toBounds(S.radius * 1609.344 * 2); pts.push(c.getSouthWest(), c.getNorthEast()); }
     map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [20, 20], paddingBottomRight: [padR, 20], maxZoom: 15 });
     drawDots();
@@ -449,10 +451,10 @@ function start(HUD, LIH, SAF, RENT, MT) {
         if (ok(f) && ok(sm)) { U += u; G += u * g; F += u * f; Sm += u * sm; }
         const m6 = m60At(e, b); if (ok(m6) && ok(g)) { Um += u; Gm += u * g; Mm += u * m6; }
         return `<tr><td>${BRL(b)}</td><td class="num">${int(u)}</td><td class="num">${usd(g)}${est ? '<sup class="est" title="HUD estimate: no reported rent">e</sup>' : ''}</td>` +
-          `<td class="num">${pct(ok(f) ? g / f : null)}</td><td class="num">${pct(ok(sm) ? g / sm : null)}</td>${MT ? `<td class="num">${pct(ok(m6) ? g / m6 : null)}</td>` : ''}<td class="num">${usd(x150(sm))}</td></tr>`;
+          `<td class="num">${pct(ok(f) ? g / f : null)}</td><td class="num">${pct(ok(sm) ? g / sm : null)}</td>${MT ? `<td class="num">${usd(m6)}</td>` : ''}<td class="num">${usd(x150(sm))}</td></tr>`;
       }).join('');
-      const tot = rows.length > 1 && U ? `<tr class="tot"><td>All</td><td class="num">${int(U)}</td><td class="num">${usd(G / U)}</td><td class="num">${pct(G / F)}</td><td class="num">${pct(G / Sm)}</td>${MT ? `<td class="num">${pct(Mm ? Gm / Mm : null)}</td>` : ''}<td></td></tr>` : '';
-      return `<h3>Rents vs. FMR</h3><table class="mini rentvs"><thead><tr><th></th><th class="num">Units</th><th class="num">Gross</th><th class="num">% FMR</th><th class="num">% SAFMR</th>${MT ? '<th class="num" title="% of the LIHTC 60% AMI max gross rent">% 60% max</th>' : ''}<th class="num">150% SAFMR</th></tr></thead><tbody>${body}${tot}</tbody></table>` +
+      const tot = rows.length > 1 && U ? `<tr class="tot"><td>All</td><td class="num">${int(U)}</td><td class="num">${usd(G / U)}</td><td class="num">${pct(G / F)}</td><td class="num">${pct(G / Sm)}</td>${MT ? `<td class="num">${Um ? usd(Mm / Um) : '–'}</td>` : ''}<td></td></tr>` : '';
+      return `<h3>Rents vs. FMR</h3><table class="mini rentvs"><thead><tr><th></th><th class="num">Units</th><th class="num">Gross</th><th class="num">% FMR</th><th class="num">% SAFMR</th>${MT ? '<th class="num" title="LIHTC 60% AMI maximum gross rent (HUD MTSP limits) for this bedroom size">60% max</th>' : ''}<th class="num">150% SAFMR</th></tr></thead><tbody>${body}${tot}</tbody></table>` +
         `<p class="hint">Current HUD contract rent + utility allowance${RENT && RENT.meta.rent_file ? ` (HUD rent file, ${esc(RENT.meta.rent_file)})` : ''}${anyEst ? '; <sup class="est">e</sup> = HUD estimate' : ''}. FMR area: ${esc(area)}. SAFMR: ZIP ${esc(z)}.${m60Note(e)}</p>`;
     }
     return `<h3>FMR &amp; SAFMR <span class="muted">· no HUD contract rents on file</span></h3><table class="mini rentvs">${bedHead}<tbody>` +
@@ -631,6 +633,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     $('#detailBody').innerHTML = x;
     $$('#detailBody details.sec').forEach(el => { if (open.has($('summary', el).textContent)) el.open = true; });
     $('#detail').hidden = false;
+    if (!document.body.classList.contains('detail-open')) { document.body.classList.add('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); }
     if (pending) detailFor(e.st).then(() => { if (S.selE === e) renderDetail(e); });
     if (!SOFT && (e.st === 'CA' || e.pin)) loadSoft().then(x => { if (x && S.selE === e) renderDetail(e); });
   }
@@ -649,7 +652,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     syncControls(); refresh();
   }
   $('#f-spon').addEventListener('click', e => { if (e.target.dataset.clearSpon != null) { S.spon = -1; syncControls(); refresh(); } });
-  function closeDetail() { $('#detail').hidden = true; S.sel = null; S.selE = null; history.replaceState(null, '', location.pathname + location.search); $$('#ctbl tbody tr.sel').forEach(tr => tr.classList.remove('sel')); drawDots(); }
+  function closeDetail() { $('#detail').hidden = true; document.body.classList.remove('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); S.sel = null; S.selE = null; history.replaceState(null, '', location.pathname + location.search); $$('#ctbl tbody tr.sel').forEach(tr => tr.classList.remove('sel')); drawDots(); }
   $('#closeDetail').addEventListener('click', closeDetail);
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || $('#about').open) return;
@@ -838,6 +841,20 @@ function start(HUD, LIH, SAF, RENT, MT) {
       <li>Past ${CAP.toLocaleString()} places in view, the map draws a sample (1 in 2, 1 in 3 …) so the national view still shows the pattern; zoom in to see every place.</li></ul>
     <p class="note">For screening only. HUD and state files lag sales, resyndications and new contracts; verify before relying on any record. Built ${esc(LIH.meta.built)}.</p>`;
   $('#aboutBtn').addEventListener('click', () => $('#about').showModal());
+
+  /* ---------- look (theme) ---------- */
+  // Two trial skins over the same map: "apple" (map/themes/apple.css) and "news" (map/themes/news.css, the fintok.news
+  // design contract). ?theme=apple|news in the address wins; otherwise the last pick in this browser.
+  const THEMES = ['', 'apple', 'news'];
+  function setTheme(t, save) {
+    t = THEMES.includes(t) ? t : '';
+    if (t) document.body.dataset.theme = t; else document.body.removeAttribute('data-theme');
+    $$('#look button').forEach(b => b.classList.toggle('on', (b.dataset.theme || '') === t));
+    if (save) { try { localStorage.setItem('hap.theme', t); } catch (_) { /* private mode */ } }
+    requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+  }
+  $('#look').addEventListener('click', e => { const b = e.target.closest('button[data-theme]'); if (b) setTheme(b.dataset.theme, true); });
+  { const q = new URLSearchParams(location.search).get('theme'); let saved = ''; try { saved = localStorage.getItem('hap.theme') || ''; } catch (_) { /* private mode */ } setTheme(q != null ? q : saved, false); }
 
   /* ---------- go ---------- */
   syncControls();

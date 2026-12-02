@@ -1,0 +1,116 @@
+/* HAPster "Apple" look: the map as the hero, every other surface a soft white card floating on Apple's warm grey
+   canvas. System type, one blue, rounded controls, segmented tabs, grouped-list panels, translucent bars. Scoped to
+   body[data-theme="apple"], so the classic look is untouched. */
+body[data-theme="apple"] {
+  --ap-bg: #f5f5f7; --ap-card: #fff; --ap-ink: #1d1d1f; --ap-2: #6e6e73; --ap-3: #86868b; --ap-hair: rgba(0, 0, 0, .08);
+  --ap-blue: #0071e3; --ap-blue-soft: rgba(0, 113, 227, .10); --ap-radius: 18px; --ap-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.06);
+  --bg: var(--ap-bg); --panel: var(--ap-card); --ink: var(--ap-ink); --muted: var(--ap-2); --line: var(--ap-hair); --accent: var(--ap-blue);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ap-ink);
+  -webkit-font-smoothing: antialiased; letter-spacing: -.005em;
+}
+body[data-theme="apple"], body[data-theme="apple"] html { background: var(--ap-bg); }
+
+/* Header: translucent light bar */
+body[data-theme="apple"] .top { background: rgba(255, 255, 255, .78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); color: var(--ap-ink); border-bottom: 1px solid var(--ap-hair); height: 48px; }
+body[data-theme="apple"] .brand { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+body[data-theme="apple"] .asof { color: var(--ap-3); font-size: 12px; }
+body[data-theme="apple"] .top .link { color: var(--ap-blue); }
+body[data-theme="apple"] .top .prop { border-color: var(--ap-hair); color: var(--ap-ink); background: var(--ap-bg); border-radius: 980px; }
+body[data-theme="apple"] .look .muted { color: var(--ap-3); }
+body[data-theme="apple"] .look { background: #e8e8ed; border-radius: 9px; padding: 2px; gap: 0; }
+body[data-theme="apple"] .look button { color: var(--ap-ink); border-radius: 7px; padding: 3px 10px; }
+body[data-theme="apple"] .look button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); border-color: transparent; }
+
+/* Layout: cards on a canvas */
+body[data-theme="apple"] .layout { height: calc(100% - 48px); gap: 12px; padding: 12px; background: var(--ap-bg); }
+body[data-theme="apple"] .side { border: 0; border-radius: var(--ap-radius); background: var(--ap-card); box-shadow: var(--ap-shadow); }
+body[data-theme="apple"] .main { gap: 12px; }
+body[data-theme="apple"] .map { border-radius: var(--ap-radius); overflow: hidden; box-shadow: var(--ap-shadow); }
+body[data-theme="apple"] .results { border: 0; border-radius: var(--ap-radius); background: var(--ap-card); box-shadow: var(--ap-shadow); overflow: hidden; }
+body[data-theme="apple"] .detail { border: 0; border-radius: var(--ap-radius); background: var(--ap-card); box-shadow: var(--ap-shadow); overflow: hidden; }
+body[data-theme="apple"] .block { padding: 16px 18px; border-bottom: 1px solid var(--ap-hair); }
+body[data-theme="apple"] .block-head { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+body[data-theme="apple"] .lbl { font-weight: 600; font-size: 13px; color: var(--ap-ink); }
+body[data-theme="apple"] .grp { color: var(--ap-3); font-size: 11px; letter-spacing: .06em; }
+body[data-theme="apple"] .hint, body[data-theme="apple"] .note { color: var(--ap-3); font-size: 11.5px; }
+
+/* Controls */
+body[data-theme="apple"] input[type=search], body[data-theme="apple"] input[type=number], body[data-theme="apple"] select {
+  border: 1px solid transparent; background: var(--ap-bg); border-radius: 10px; padding: 7px 10px; color: var(--ap-ink); }
+body[data-theme="apple"] input:focus-visible, body[data-theme="apple"] select:focus-visible { outline: none; border-color: var(--ap-blue); box-shadow: 0 0 0 3px var(--ap-blue-soft); }
+body[data-theme="apple"] .btn { border: 1px solid var(--ap-hair); background: var(--ap-card); border-radius: 980px; padding: 6px 14px; font-weight: 500; }
+body[data-theme="apple"] .btn:hover { background: var(--ap-bg); }
+body[data-theme="apple"] .btn.on { background: var(--ap-blue); color: #fff; border-color: var(--ap-blue); }
+body[data-theme="apple"] .btn.ghost { border-color: transparent; color: var(--ap-blue); }
+body[data-theme="apple"] .btn.small { padding: 4px 11px; }
+body[data-theme="apple"] .link { color: var(--ap-blue); }
+body[data-theme="apple"] .chk input[type=checkbox] { accent-color: var(--ap-blue); width: 15px; height: 15px; border-radius: 4px; }
+body[data-theme="apple"] .chip { border-radius: 980px; background: var(--ap-blue-soft); border-color: transparent; color: var(--ap-blue); padding: 2px 6px 2px 10px; }
+body[data-theme="apple"] .sugg { border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.14); padding: 4px; }
+body[data-theme="apple"] .sugg div { border: 0; border-radius: 10px; padding: 8px 10px; }
+body[data-theme="apple"] .sugg div:hover, body[data-theme="apple"] .sugg div.hi { background: var(--ap-blue-soft); }
+body[data-theme="apple"] details { border: 0; }
+body[data-theme="apple"] summary { color: var(--ap-ink); }
+
+/* Tabs as a segmented control */
+body[data-theme="apple"] .results-head { border-bottom: 1px solid var(--ap-hair); padding: 8px 12px; gap: 10px; }
+body[data-theme="apple"] .tabs { background: #e8e8ed; border-radius: 9px; padding: 2px; gap: 0; }
+body[data-theme="apple"] .tab { border: 0; border-radius: 7px; padding: 4px 14px; color: var(--ap-ink); font-weight: 500; }
+body[data-theme="apple"] .tab.active { background: #fff; color: var(--ap-ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+body[data-theme="apple"] .summary { color: var(--ap-3); }
+
+/* Table */
+body[data-theme="apple"] #ctbl { font-size: 13px; }
+body[data-theme="apple"] #ctbl th { background: #fff; color: var(--ap-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ap-hair); padding: 8px 10px; }
+body[data-theme="apple"] #ctbl th:first-child { background: #fff; }
+body[data-theme="apple"] #ctbl td { padding: 8px 10px; border-bottom: 1px solid var(--ap-hair); }
+body[data-theme="apple"] #ctbl tbody tr:hover, body[data-theme="apple"] #ctbl tbody tr.hov { background: var(--ap-bg); }
+body[data-theme="apple"] #ctbl tbody tr.sel { background: var(--ap-blue-soft); }
+body[data-theme="apple"] #ctbl tbody tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--ap-blue); }
+body[data-theme="apple"] .more { color: var(--ap-3); }
+body[data-theme="apple"] .empty { color: var(--ap-2); }
+
+/* Badges: soft tints instead of solid pills */
+body[data-theme="apple"] .b { border-radius: 980px; padding: 1px 8px; font-weight: 600; font-size: 11px; }
+body[data-theme="apple"] .b.hud { background: rgba(29, 29, 31, .08); color: var(--ap-ink); }
+body[data-theme="apple"] .b.lih { background: rgba(219, 39, 119, .12); color: #b4186a; }
+body[data-theme="apple"] .b.V { background: rgba(26, 127, 55, .14); color: #146c2e; }
+body[data-theme="apple"] .b.R { background: var(--ap-blue-soft); color: var(--ap-blue); }
+body[data-theme="apple"] .b.E { background: rgba(194, 106, 0, .14); color: #a35900; }
+body[data-theme="apple"] .b.U, body[data-theme="apple"] .b.N { background: rgba(0,0,0,.06); color: var(--ap-2); }
+body[data-theme="apple"] .b.out { border-color: var(--ap-hair); color: var(--ap-2); }
+
+/* Panel: large title, grouped lists */
+body[data-theme="apple"] .detail-scroll { padding: 18px 20px 30px 16px; }
+body[data-theme="apple"] .detail h2 { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+body[data-theme="apple"] .detail h3 { font-size: 13px; font-weight: 600; color: var(--ap-3); text-transform: uppercase; letter-spacing: .05em; margin: 20px 0 8px; }
+body[data-theme="apple"] .close { color: var(--ap-2); background: var(--ap-bg); border-radius: 50%; width: 28px; height: 28px; font-size: 20px; line-height: 28px; text-align: center; top: 12px; right: 14px; }
+body[data-theme="apple"] .detail .kv { background: var(--ap-bg); border-radius: 12px; padding: 8px 12px; gap: 6px 12px; font-size: 13px; }
+body[data-theme="apple"] .detail .kv dt { color: var(--ap-2); }
+body[data-theme="apple"] .detail table.mini { font-size: 12.5px; }
+body[data-theme="apple"] .detail table.mini th { color: var(--ap-3); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ap-hair); background: transparent; }
+body[data-theme="apple"] .detail table.mini td { border-bottom: 1px solid var(--ap-hair); }
+body[data-theme="apple"] .rentvs tr.tot td { border-top: 1px solid var(--ap-ink); }
+body[data-theme="apple"] details.sec { border-top: 1px solid var(--ap-hair); }
+body[data-theme="apple"] details.sec > summary { font-weight: 600; font-size: 14px; padding: 12px 0; }
+body[data-theme="apple"] details.sec > summary::before { color: var(--ap-3); }
+body[data-theme="apple"] .sec-body { padding-left: 0; }
+body[data-theme="apple"] .sec-body .contract { border: 0; background: var(--ap-bg); border-radius: 14px; padding: 12px 14px; }
+body[data-theme="apple"] .sec-body .contract .ckv { background: transparent; padding: 0; }
+body[data-theme="apple"] .sec-body .contract .crent tr.bedrow td { background: transparent; color: var(--ap-2); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+body[data-theme="apple"] .detail .callout .btn { border-color: var(--ap-blue); color: var(--ap-blue); }
+body[data-theme="apple"] .callout { color: var(--ap-2); }
+
+/* Map chrome */
+body[data-theme="apple"] .legend, body[data-theme="apple"] .mapopts { border-radius: 12px; box-shadow: var(--ap-shadow); background: rgba(255,255,255,.86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 0; }
+body[data-theme="apple"] .leaflet-bar { border: 0; border-radius: 12px; box-shadow: var(--ap-shadow); overflow: hidden; }
+body[data-theme="apple"] .leaflet-bar a { border-bottom-color: var(--ap-hair); color: var(--ap-ink); }
+body[data-theme="apple"] .colpop { border: 0; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.14); }
+body[data-theme="apple"] dialog { border: 0; border-radius: 18px; box-shadow: 0 24px 80px rgba(0,0,0,.2); }
+body[data-theme="apple"] .loading { background: rgba(245, 245, 247, .94); }
+
+@media (max-width: 900px) {
+  body[data-theme="apple"] .layout { padding: 0; gap: 0; }
+  body[data-theme="apple"] .side, body[data-theme="apple"] .results, body[data-theme="apple"] .map { border-radius: 0; box-shadow: none; }
+  body[data-theme="apple"] .detail { border-radius: 0; }
+}
