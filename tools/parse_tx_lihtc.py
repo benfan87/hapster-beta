@@ -214,22 +214,23 @@ def read_4pct(root: Path):
 
 
 LOCAL_ALIASES = [
-    ("hchfc", "tx_harris_county", "Harris County housing funds"),
-    ("houston housing authority", "tx_houston_housing_authority", "Houston Housing Authority"),
-    ("houston housing finance", "tx_houston_hfc", "Houston Housing Finance Corporation"),
-    ("city of houston", "tx_city_houston", "City of Houston housing funds"),
-    ("harris county", "tx_harris_county", "Harris County housing funds"),
-    ("city of dallas", "tx_city_dallas", "City of Dallas housing funds"),
-    ("dallas housing finance", "tx_dallas_hfc", "Dallas Housing Finance Corporation"),
-    ("austin housing finance", "tx_austin_hfc", "Austin Housing Finance Corporation"),
-    ("city of austin", "tx_city_austin", "City of Austin housing funds"),
-    ("san antonio housing trust", "tx_san_antonio_housing_trust", "San Antonio Housing Trust"),
-    ("city of san antonio", "tx_city_san_antonio", "City of San Antonio housing funds"),
-    ("bexar county", "tx_bexar_county", "Bexar County housing funds"),
-    ("travis county housing finance", "tx_travis_county_hfc", "Travis County Housing Finance Corporation"),
-    ("tarrant county housing finance", "tx_tarrant_county_hfc", "Tarrant County Housing Finance Corporation"),
-    ("fort worth housing finance", "tx_fort_worth_hfc", "Fort Worth Housing Finance Corporation"),
-    ("el paso housing finance", "tx_el_paso_hfc", "El Paso Housing Finance Corporation"),
+    ("hchfc", "tx_harris_county", "Harris County housing funds", "Harris County"),
+    ("houston housing authority", "tx_houston_housing_authority", "Houston Housing Authority", "Houston"),
+    ("houston housing finance", "tx_houston_hfc", "Houston Housing Finance Corporation", "Houston"),
+    ("houston hcdd", "tx_city_houston", "City of Houston housing funds", "Houston"),
+    ("city of houston", "tx_city_houston", "City of Houston housing funds", "Houston"),
+    ("harris county", "tx_harris_county", "Harris County housing funds", "Harris County"),
+    ("city of dallas", "tx_city_dallas", "City of Dallas housing funds", "Dallas"),
+    ("dallas housing finance", "tx_dallas_hfc", "Dallas Housing Finance Corporation", "Dallas"),
+    ("austin housing finance", "tx_austin_hfc", "Austin Housing Finance Corporation", "Austin"),
+    ("city of austin", "tx_city_austin", "City of Austin housing funds", "Austin"),
+    ("san antonio housing trust", "tx_san_antonio_housing_trust", "San Antonio Housing Trust", "San Antonio"),
+    ("city of san antonio", "tx_city_san_antonio", "City of San Antonio housing funds", "San Antonio"),
+    ("bexar county", "tx_bexar_county", "Bexar County housing funds", "Bexar County"),
+    ("travis county housing finance", "tx_travis_county_hfc", "Travis County Housing Finance Corporation", "Travis County"),
+    ("tarrant county housing finance", "tx_tarrant_county_hfc", "Tarrant County Housing Finance Corporation", "Tarrant County"),
+    ("fort worth housing finance", "tx_fort_worth_hfc", "Fort Worth Housing Finance Corporation", "Fort Worth"),
+    ("el paso housing finance", "tx_el_paso_hfc", "El Paso Housing Finance Corporation", "El Paso"),
 ]
 
 
@@ -242,9 +243,9 @@ def program(name, desc):
     low = raw.lower()
     if re.search(r"federal home loan|\bfhlb\b|affordable housing program|\bahp\b", low):
         return "tx_fhlb_dallas_ahp", "FHLB Dallas Affordable Housing Program", "federal", "Texas", "https://www.fhlb.com/community-programs/ahp"
-    for text, key, label in LOCAL_ALIASES:
+    for text, key, label, jurisdiction in LOCAL_ALIASES:
         if text in low:
-            return key, label, "local", label.split()[0], None
+            return key, label, "local", jurisdiction, None
     if "national housing trust" in low or re.search(r"\bnhtf\b", low):
         return "tx_tdhca_nhtf", "TDHCA National Housing Trust Fund", "state", "Texas", "https://www.tdhca.texas.gov/multifamily-direct-loan-program"
     if "tax credit assistance" in low or "tcap" in low:
