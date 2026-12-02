@@ -123,13 +123,13 @@ def parse_ongoing(rows):
             if date(val(r, 2)):
                 periods.add(date(val(r, 2)))
         elif val(r, 0) == "2":
-            key = (val(r, 1), val(r, 3))
+            key = (val(r, 1), val(r, 3) or val(r, 4))
             loans[key] = {"loan": key[1], "original": number(val(r, 55)),
                           "current": number(val(r, 24)) if number(val(r, 24)) is not None else number(val(r, 7)),
                           "rate": number(val(r, 10)), "maturity": date(val(r, 11)),
                           "dscr": number(val(r, 53)), "occupancy": number(val(r, 38))}
         elif val(r, 0) == "3":
-            properties.append({"key": (val(r, 1), val(r, 2)), "propertyId": val(r, 4) or None,
+            properties.append({"key": (val(r, 1), val(r, 2) or val(r, 3)), "propertyId": val(r, 4) or None,
                                "name": val(r, 6) or None, "addr": val(r, 7) or None, "city": val(r, 8) or None,
                                "st": val(r, 9) or None, "zip": val(r, 10)[:5] or None, "units": number(val(r, 14)),
                                "occupancy": number(val(r, 22)), "dscr": number(val(r, 55))})

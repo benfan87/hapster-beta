@@ -16,6 +16,7 @@ removalReason].  FHA case numbers are joined to assets/hud_data.js F rows.
 Usage:
   python3 tools/build_ginnie.py [--input mfplmon4_YYYYMM.zip]
   python3 tools/build_ginnie.py --input mfplmon4_sample.txt --sample
+  python3 tools/build_ginnie.py --blocked  # write access-blocked empty receipt
 """
 import argparse
 import datetime as dt
@@ -141,12 +142,33 @@ def parse(path):
                 p[10].strip() or None, 1 if p[58] == "Y" else 0, removal], p[73])
 
 
+def write_blocked():
+    row, month = latest_catalog_file()
+    hud = load_js(HUD_DATA)
+    numbers = {fha_key(f[1]) for f in hud["F"] if fha_key(f[1])}
+    source = DOWNLOAD.format(urllib.parse.quote(f"{row['directoryName']}/{row['fileName']}", safe=""))
+    out = {"meta": {"source": source, "page": PAGE, "file": row["fileName"],
+                    "asof": f"{month[:4]}-{month[4:6]}", "built": dt.date.today().isoformat(), "cols": COLS,
+                    "source_rows": 0, "matched_rows": 0, "matched_properties": 0, "unmatched_source_rows": 0,
+                    "hud_fha_numbers": len(numbers), "hud_fha_numbers_matched": 0,
+                    "blocked": "Production ZIP redirects to Ginnie Mae login; builder validated against official v4 sample. Run with a browser-downloaded mfplmon4_YYYYMM.zip.",
+                    "note": "Latest monthly Ginnie multifamily portfolio only; paidOff marks a liquidation in that reporting month."},
+           "R": {}}
+    DEST.write_text("window.HAP_GINNIE=" + json.dumps(out, separators=(",", ":")) + ";", encoding="utf-8")
+    print(f"{DEST}: wrote access-blocked empty receipt for {row['fileName']}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", type=pathlib.Path, help="browser-downloaded production ZIP (or official sample text)")
     ap.add_argument("--sample", action="store_true", help="validate parser only; do not write map/ginnie.js")
+    ap.add_argument("--blocked", action="store_true", help="write an empty receipt when production download needs login")
     args = ap.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
+
+    if args.blocked:
+        write_blocked()
+        return
 
     catalog_row = None
     if args.input:
