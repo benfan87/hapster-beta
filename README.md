@@ -16,6 +16,11 @@ Data files HAPster loads (all public HUD data):
 - `map/rents.js` and `map/detail/<ST>.js` (split from `assets/hud_data.js`): `python -I tools/build_map_detail.py`,
   re-run after any rebuild of `assets/hud_data.js`.
 
+**Ginnie Mae multifamily debt:** `python3 tools/build_ginnie.py --input mfplmon4_YYYYMM.zip` builds `map/ginnie.js`
+from Ginnie Mae's latest monthly Multifamily Pool and Loan Portfolio Disclosure and joins FHA case numbers to HUD
+properties through `assets/hud_data.js`. The builder caches the ZIP under `../hud_src/ginnie/`. Ginnie currently requires
+a login for the production ZIP, so download it through the official Disclosure Data Download page before refreshing.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
