@@ -21,6 +21,11 @@ from Ginnie Mae's latest monthly Multifamily Pool and Loan Portfolio Disclosure 
 properties through `assets/hud_data.js`. The builder caches the ZIP under `../hud_src/ginnie/`. Ginnie currently requires
 a login for the production ZIP, so download it through the official Disclosure Data Download page before refreshing.
 
+**Terminated FHA multifamily mortgages:** `python3 tools/build_fha_terminations.py` downloads HUD's monthly FHA-BF90
+termination and active-portfolio workbooks into `../hud_src/fha_terminations/` and writes `map/fha_terminations.js`, keeping
+2018 onward. Rows are linked to a located HAPster property by FHA number where possible, otherwise only by an exact,
+unique property-name/city/state/ZIP identity; all unmatched terminated loans remain in the file's `U` array.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
