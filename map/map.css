@@ -49,13 +49,6 @@
 .dpane details.sec:first-of-type { margin-top: 0; }
 .dpane .contract:first-child { margin-top: 0; }
 
-/* Look switcher in the header */
-.look { display: flex; align-items: center; gap: 2px; font-size: 12px; margin-right: 6px; }
-.look .muted { color: #c7cfdd; margin-right: 4px; }
-.look button { border: 1px solid transparent; background: none; color: #c7dcff; border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
-.look button.on { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.25); }
-@media (max-width: 600px) { .look .muted { display: none; } }
-
 /* Columns picker above the table */
 .colwrap { position: relative; }
 .colpop { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 1200; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;

@@ -1,6 +1,6 @@
-/* HAPster "Apple" look: the map as the hero, every other surface a soft white card floating on Apple's warm grey
-   canvas. System type, one blue, rounded controls, segmented tabs, grouped-list panels, translucent bars. Scoped to
-   body[data-theme="apple"], so the classic look is untouched. */
+/* HAPster's look (Ben's pick, 2026-12-01): the map as the hero, every other surface a soft white card floating on Apple's
+   warm grey canvas. System type, one blue, rounded controls, segmented tabs, grouped-list panels, translucent bars. Scoped
+   to body[data-theme="apple"], which index.html sets; the base stylesheets underneath are shared with the screener. */
 body[data-theme="apple"] {
   --ap-bg: #f5f5f7; --ap-card: #fff; --ap-ink: #1d1d1f; --ap-2: #6e6e73; --ap-3: #86868b; --ap-hair: rgba(0, 0, 0, .08);
   --ap-blue: #0071e3; --ap-blue-soft: rgba(0, 113, 227, .10); --ap-radius: 18px; --ap-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.06);
@@ -16,10 +16,6 @@ body[data-theme="apple"] .brand { font-size: 17px; font-weight: 600; letter-spac
 body[data-theme="apple"] .asof { color: var(--ap-3); font-size: 12px; }
 body[data-theme="apple"] .top .link { color: var(--ap-blue); }
 body[data-theme="apple"] .top .prop { border-color: var(--ap-hair); color: var(--ap-ink); background: var(--ap-bg); border-radius: 980px; }
-body[data-theme="apple"] .look .muted { color: var(--ap-3); }
-body[data-theme="apple"] .look { background: #e8e8ed; border-radius: 9px; padding: 2px; gap: 0; }
-body[data-theme="apple"] .look button { color: var(--ap-ink); border-radius: 7px; padding: 3px 10px; }
-body[data-theme="apple"] .look button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); border-color: transparent; }
 
 /* Layout: cards on a canvas */
 body[data-theme="apple"] .layout { height: calc(100% - 48px); gap: 12px; padding: 12px; background: var(--ap-bg); }

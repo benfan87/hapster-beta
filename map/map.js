@@ -897,20 +897,7 @@ function start(HUD, LIH, SAF, RENT, MT) {
     <p class="note">For screening only. HUD and state files lag sales, resyndications and new contracts; verify before relying on any record. Built ${esc(LIH.meta.built)}.</p>`;
   $('#aboutBtn').addEventListener('click', () => $('#about').showModal());
 
-  /* ---------- look (theme) ---------- */
-  // Two trial skins over the same map: "apple" (map/themes/apple.css) and "news" (map/themes/news.css, the fintok.news
-  // design contract). ?theme=apple|news in the address wins; otherwise the last pick in this browser.
-  const THEMES = ['', 'apple', 'news'];
-  function setTheme(t, save) {
-    t = THEMES.includes(t) ? t : '';
-    if (t) document.body.dataset.theme = t; else document.body.removeAttribute('data-theme');
-    $$('#look button').forEach(b => b.classList.toggle('on', (b.dataset.theme || '') === t));
-    if (save) { try { localStorage.setItem('hap.theme', t); } catch (_) { /* private mode */ } }
-    requestAnimationFrame(() => map.invalidateSize({ pan: false }));
-  }
-  $('#look').addEventListener('click', e => { const b = e.target.closest('button[data-theme]'); if (b) setTheme(b.dataset.theme, true); });
-  // Apple is the default look (Ben's pick, 2026-12-01); "classic" and "news" stay selectable.
-  { const q = new URLSearchParams(location.search).get('theme'); let saved = null; try { saved = localStorage.getItem('hap.theme'); } catch (_) { /* private mode */ } setTheme(q != null ? (q === 'classic' ? '' : q) : saved == null ? 'apple' : saved, false); }
+  // One look: Apple (Ben, 2026-12-01). map/themes/apple.css, scoped to body[data-theme="apple"], set in index.html.
   // Filters sidebar: hidden with one click so the map and the list get the room; remembered in this browser.
   function setSide(hidden, save) {
     document.body.classList.toggle('side-hidden', hidden);
