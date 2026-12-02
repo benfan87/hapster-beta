@@ -22,6 +22,11 @@ Data files HAPster loads (all public HUD data):
 the 2010 tract GEOID. Refresh it with `python3 tools/build_oz.py`; the designated-tract workbook and Census TIGER/Line
 2010 tract files are cached in `../hud_src/oz/`, whose `NOTES.md` records coverage and caveats.
 
+`map/flood.js` stores the FEMA NFHL layer-28 flood-zone code and Special Flood Hazard Area flag at every HUD/LIHTC point.
+Refresh or resume it with `python3 tools/build_flood.py` (optionally `--max-new N` for a bounded run). Successful point
+answers are committed individually to `../hud_src/flood/nfhl_points.sqlite3`; coverage and service caveats are recorded in
+that directory's `NOTES.md`.
+
 The rest of this file describes how `assets/hud_data.js` (the classic map's data, and the source of `map/rents.js` and
 `map/detail/`) is built.
 
