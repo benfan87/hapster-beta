@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Rent Screener</title>
+<title>Rent Screener beta</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="../assets/app.css">
-<link rel="stylesheet" href="screener.css?v=5">
+<link rel="stylesheet" href="screener.css?v=6">
+<!-- Beta: HAPster's look and panel (../map/map.css, ../map/themes/apple.css) on top of the screener's own styles. -->
+<link rel="stylesheet" href="../map/map.css?v=10">
+<link rel="stylesheet" href="../map/themes/apple.css?v=4">
 </head>
-<body>
+<body data-theme="apple">
 <div id="gate" class="gate">
   <form id="gateForm" autocomplete="off">
     <h1>Rent Screener</h1>
@@ -24,10 +27,10 @@
 </div>
 
 <header class="top">
-  <div class="brand">Rent Screener</div>
+  <div class="brand" title="Rent Screener beta: HAPster's panel, filters and data layers under test">Rent Screener <span class="beta" title="Under test. The main screener is unchanged.">beta</span></div>
   <label class="sr-only" for="stateSel">State</label><select id="stateSel" class="stateSel" title="Switch state"></select>
   <div class="asof" id="asof"></div>
-  <a class="link" href="../">National map</a>
+  <button class="link desktop-only" id="sideBtn" aria-controls="filtersBlock" aria-expanded="true">Hide filters</button>
   <a class="link" href="../" title="Every HUD property and LIHTC project on one map">HAPster</a>
   <button class="link" id="aboutBtn">How it works</button>
 </header>
@@ -54,6 +57,10 @@
       <div class="row gap mt" id="stateFRow" hidden><label class="lbl inline" for="stateF">State</label><select id="stateF"><option value="">All states</option></select></div>
       <div class="row gap mt"><label class="lbl inline" for="county">County</label><select id="county"><option value="">All counties</option></select></div>
       <div class="row gap mt"><label class="lbl inline" for="zone">2027 QCT / DDA</label><select id="zone"><option value="">Any location</option><option value="qct">In a QCT</option><option value="dda">In a DDA</option><option value="either">In a QCT or a DDA</option><option value="both">In both</option><option value="neither">In neither</option></select></div>
+      <div class="row gap mt"><label class="lbl inline" for="oz">Opportunity Zone</label>
+        <select id="oz"><option value="">Any</option><option value="1">In an Opportunity Zone</option><option value="0">Not in one</option></select></div>
+      <div class="row gap mt"><label class="lbl inline" for="flood">FEMA flood zone</label>
+        <select id="flood"><option value="">Any</option><option value="sfha">In a Special Flood Hazard Area</option><option value="out">Outside the high-risk area</option></select></div>
     </section>
 
     <section class="block" id="filtersBlock">
@@ -103,6 +110,13 @@
         <label class="chk mt"><input type="checkbox" id="rcsOnly"> Only properties with their own rent study</label>
         <label class="chk"><input type="checkbox" id="showNoEst"> Also list properties with no estimate</label>
       </details>
+      <details><summary>Financing &amp; condition</summary>
+        <div class="row gap mt"><label class="lbl inline" for="term">FHA loan paid off</label>
+          <select id="term"><option value="">Any time</option><option value="1">In the last year</option><option value="2">In the last 2 years</option><option value="5">In the last 5 years</option><option value="9">Since 2018</option></select></div>
+        <p class="hint">A HUD-insured mortgage on the property that was prepaid, refinanced, matured or claimed: a sale-or-refinance signal. Properties with no ended loan drop out while a period is set.</p>
+        <div class="row gap mt"><label class="lbl inline" for="reacMin">Inspection score</label><input id="reacMin" type="number" min="0" max="100" placeholder="from"><span>to</span><input id="reacMax" type="number" min="0" max="100" placeholder="to"></div>
+        <p class="hint">HUD's latest physical inspection score (REAC / NSPIRE), 0 to 100; under 60 fails. Properties without a released score drop out while a range is set.</p>
+      </details>
     </section>
 
     <section class="block" id="exportBlock">
@@ -123,6 +137,7 @@
           <button class="tab" data-view="safmr">SAFMR by ZIP</button>
         </div>
         <div id="summary" class="summary"></div>
+        <div class="colwrap"><button class="btn small" id="colBtn" aria-haspopup="true" aria-expanded="false">Columns</button><div id="colPop" class="colpop" hidden></div></div>
         <button class="btn small mobile-only" id="filtersBtn">Filters</button>
       </div>
       <div class="tablewrap"><table id="ctbl"><thead></thead><tbody></tbody></table><div id="empty" class="empty" hidden></div></div>
@@ -143,6 +158,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="states.js?v=9"></script>
 <script src="zones.js?v=1"></script>
-<script src="screener.js?v=7"></script>
+<script src="screener.js?v=8"></script>
 </body>
 </html>
