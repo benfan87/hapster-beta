@@ -15,6 +15,9 @@
   body.detail-open .detail { position: relative; top: auto; right: auto; bottom: auto; width: auto; height: 100%; box-shadow: none; }
 }
 
+/* Beta marker in the header */
+.beta { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; background: #fde68a; color: #78350f; }
+
 /* REAC scores: colour as a traffic light on the number only */
 .rc { font-weight: 600; font-variant-numeric: tabular-nums; }
 .rc-good { color: #1a7f37; } .rc-mid { color: #b45309; } .rc-bad { color: #b42318; }

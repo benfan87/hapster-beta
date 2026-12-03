@@ -33,11 +33,14 @@ const loadJs = (src, key) => new Promise((res, rej) => {
 // safmr.js is optional: without it the map works and the SAFMR columns and panel section are left out.
 Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc.js?v=1', 'RS_LIHTC'),
   loadJs('screener/safmr.js?v=2', 'RS_SAFMR').catch(() => null), loadJs('map/rents.js?v=1', 'HAP_RENTS').catch(() => null),
-  loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null), loadJs('map/reac.js?v=1', 'HAP_REAC').catch(() => null)])
-  .then(([h, l, f, r, m, rc]) => { start(h, l, f, r, m, rc); $('#loading').remove(); })
+  loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null), loadJs('map/reac.js?v=1', 'HAP_REAC').catch(() => null),
+  // Beta layers (built by the overnight Codex jobs, 2026-12-01): each is optional, so a missing file costs only its feature.
+  loadJs('map/oz.js?v=1', 'HAP_OZ').catch(() => null), loadJs('map/flood.js?v=1', 'HAP_FLOOD').catch(() => null),
+  loadJs('map/fha_terminations.js?v=1', 'HAP_FHA_TERM').catch(() => null), loadJs('map/usda.js?v=1', 'HAP_USDA').catch(() => null)])
+  .then(([h, l, f, r, m, rc, oz, fl, tm, us]) => { start(h, l, f, r, m, rc, oz, fl, tm, us); $('#loading').remove(); })
   .catch(() => { $('#loading div').innerHTML = 'The HUD and LIHTC files did not load.<small>Check the connection and reload the page.</small>'; });
 
-function start(HUD, LIH, SAF, RENT, MT, REAC) {
+function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
   // HUD physical inspection scores (REAC, NSPIRE since October 2023): map/reac.js, tools/build_reac.py. Latest first.
   const reacOf = e => (REAC && e.id && REAC.R[e.id]) || null;
   const reacLatest = e => { const r = reacOf(e); return r ? r[0] : null; };
@@ -46,6 +49,24 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
   const LETTER = { a: 'no health-and-safety deficiencies', b: 'health-and-safety deficiencies', c: 'at least one life-threatening deficiency' };
   const reacCls = s => s == null ? '' : s < 60 ? 'rc-bad' : s < 80 ? 'rc-mid' : 'rc-good';
   const reacHtml = e => { const r = reacLatest(e); return r ? `<span class="rc ${reacCls(r[0])}" title="${esc(reacStd(r[2]))} inspection released ${esc(r[2] || '?')}${r[1] ? ', ' + LETTER[r[1]] : ''}">${r[0]}${r[1]}</span> <span class="muted">${r[2] ? r[2].slice(0, 4) : ''}</span>` : '–'; };
+  /* ---------- place layers: Opportunity Zones (map/oz.js) and FEMA flood zones (map/flood.js), by HUD id, else LIHTC id ---------- */
+  // OZ: hud[id] / lihtc[id] = 2010 tract GEOID (an array when a LIHTC id spans tracts); absent = tested, not in a zone.
+  const ozTract = e => OZ && !e.pin ? ((e.id && OZ.hud[e.id]) || (e.lihId && OZ.lihtc[e.lihId]) || null) : null;
+  const ozTxt = e => !OZ || e.pin ? '–' : ozTract(e) ? 'Yes' : 'No';
+  // FLOOD: hud[id] / lihtc[id] = [zone, SFHA 0/1]; null = FEMA returned no feature; a list of pairs = a point on a boundary.
+  const floodRaw = e => { if (!FLOOD || e.pin) return undefined; let v = e.id ? FLOOD.hud[e.id] : undefined; if (v === undefined && e.lihId) v = FLOOD.lihtc[e.lihId]; return v; };
+  const floodOf = e => { const v = floodRaw(e); if (v == null) return v; if (Array.isArray(v[0])) { const s = v.find(x => x && x[1]) || v[0]; return { zone: s[0], sfha: !!s[1], mixed: true }; } return { zone: v[0], sfha: !!v[1], mixed: false }; };
+  const floodHtml = e => { const f = floodOf(e); return f === undefined ? '–' : f === null ? '<span class="muted">none</span>' : `<span class="${f.sfha ? 'rc rc-bad' : ''}" title="${f.sfha ? 'Special Flood Hazard Area: 1% annual chance, flood insurance required on federally backed loans' : 'Outside the Special Flood Hazard Area'}${f.mixed ? '; this point touches more than one zone' : ''}">${esc(f.zone)}</span>`; };
+  /* ---------- HUD-insured mortgages that ended since 2018 (map/fha_terminations.js): R[hud id] = [[fha, date, category, HUD type, claim, match]] ---------- */
+  const termOf = e => (TERM && e.id && TERM.R[e.id]) || null;
+  const termLatest = e => { const r = termOf(e); return r ? r.reduce((m, x) => x[1] > m ? x[1] : m, '') : null; };
+  const TERMT = { prepayment: 'Prepaid', refinance: 'Prepaid, refinanced', maturity: 'Matured', claim: 'HUD claim', other: 'Other' };
+  const yearsAgo = n => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
+  /* ---------- USDA Rural Development 515 / 538 (map/usda.js): P rows carry [HUD matches], [LIHTC matches] as [id, tier] ---------- */
+  const USDA_H = new Map(), USDA_L = new Map();
+  if (USDA) for (const p of USDA.P) { for (const [id, t] of p[14]) { if (!USDA_H.has(id)) USDA_H.set(id, []); USDA_H.get(id).push([p, t]); } for (const [id, t] of p[15]) { if (!USDA_L.has(id)) USDA_L.set(id, []); USDA_L.get(id).push([p, t]); } }
+  const TIER_RANK = { high: 0, medium: 1, low: 2 };
+  const usdaOf = e => { if (!USDA || e.pin) return null; const seen = new Set(), out = []; for (const [p, t] of [...((e.id && USDA_H.get(e.id)) || []), ...((e.lihId && USDA_L.get(e.lihId)) || [])]) if (!seen.has(p[0])) { seen.add(p[0]); out.push([p, t]); } return out.length ? out.sort((a, b) => TIER_RANK[a[1]] - TIER_RANK[b[1]]) : null; };
   /* ---------- Small Area FMRs by ZIP (safmr.js): Z[zip] = [area index, FY27 0-4BR, FY26 0-4BR] ---------- */
   const SZ = SAF ? SAF.Z : {}, SA = SAF ? SAF.A : [], BRS = ['0BR', '1BR', '2BR', '3BR', '4BR'];
   const zip5 = z => { if (typeof z === 'number') return String(z).padStart(5, '0'); const m = String(z || '').trim().match(/^\d{5}/); return m ? m[0] : null; };
@@ -133,7 +154,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
 
   /* ---------- state ---------- */
   const DEF = () => ({ stf: '', county: '', zone: '', type: 'any', minUnits: '', pisMin: '', pisMax: '', activeOnly: false, exp: '', cur: '', spon: -1,
-    pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '', reacMin: '', reacMax: '' });
+    pfMin: '', pfMax: '', psMin: '', psMax: '', y15Max: '', reacMin: '', reacMax: '', oz: '', flood: '', term: '' });
   // LIHTC Year 15: the end of the compliance period, placed-in-service year + 14 (the convention the classic map used).
   const y15At = e => (e.lih && e.lih[7]) ? e.lih[7] + 14 : null;
   const S = Object.assign(DEF(), { radius: 5, ctr: null, view: 'near', sel: null, selE: null, limit: 300, br: 2, sort: { near: { i: 'd', d: 1 }, view: { i: 'name', d: 1 } } });
@@ -156,6 +177,9 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     if (ok(S.psMin) || ok(S.psMax)) { const v = pctS(e); if (!ok(v) || (ok(S.psMin) && v * 100 < +S.psMin) || (ok(S.psMax) && v * 100 > +S.psMax)) return false; }
     if (ok(S.y15Max)) { const y = y15At(e); if (!y || y > +S.y15Max) return false; }
     if (ok(S.reacMin) || ok(S.reacMax)) { const s = reacScore(e); if (!ok(s) || (ok(S.reacMin) && s < +S.reacMin) || (ok(S.reacMax) && s > +S.reacMax)) return false; }
+    if (S.oz && OZ) { const t = !!ozTract(e); if (S.oz === '1' ? !t : t) return false; }
+    if (S.flood && FLOOD) { const f = floodOf(e); if (S.flood === 'sfha' ? !(f && f.sfha) : f === undefined || (f && f.sfha)) return false; }
+    if (S.term && TERM) { const d = termLatest(e); if (!d || d < yearsAgo(+S.term)) return false; }
     return true;
   }
 
@@ -203,15 +227,19 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     C('ov', 'Overall exp.', r => r.e.h ? r.e.h[17] : null, { tip: 'Earliest overall contract expiration, including remaining option terms' }),
     C('cat', 'HUD category', r => r.e.h ? r.e.h[18] : null),
     ...(ZN ? [C('zone', '2027 QCT/DDA', r => zoneTxt(r.e.zone || 0), { tip: 'In a 2027 Qualified Census Tract and/or Difficult Development Area' })] : []),
+    ...(FLOOD ? [C('flood', 'Flood zone', r => { const f = floodOf(r.e); return f ? f.zone : f === null ? 'none' : null; }, { f: r => floodHtml(r.e), tip: 'FEMA flood zone at the point. Red = Special Flood Hazard Area (A, AE, AH, AO, V, VE: 1% annual chance); X = outside it; none = no zone mapped' })] : []),
+    ...(OZ ? [C('oz', 'Opp. Zone', r => ozTxt(r.e), { tip: 'Inside a Qualified Opportunity Zone census tract (2018 designations, 2010 tract boundaries)' })] : []),
+    ...(TERM ? [C('term', 'FHA loan ended', r => termLatest(r.e), { tip: 'Latest HUD-insured mortgage that ended since 2018 (prepaid, refinanced, matured or claimed): a sale or refinance signal' })] : []),
+    ...(USDA ? [C('usda', 'USDA RD', r => { const u = usdaOf(r.e); return u ? u.map(x => x[0][9]).filter((v, i, a) => a.indexOf(v) === i).map(v => 'Sec. ' + v).join(', ') : null; }, { tip: 'USDA Rural Development Section 515 (direct) or 538 (guaranteed) loan matched to this place' })] : []),
     C('owner', 'Owner', r => r.e.owner), C('spon', 'Owner group', r => sponLabel(r.e.spon), { tip: 'Likely sponsor: owner entities sharing an email domain or mailing address' }),
     C('mgmt', 'Management agent', r => r.e.mgmt),
     C('id', 'ID', r => r.e.id || r.e.lihId, { tip: 'HUD property ID, else the LIHTC id' }),
   ];
   // Columns shown by default; the rest are one click away under "Columns" and always in the CSV.
   // The 60% maximum shows as dollars by default (Ben, 2026-12-01); the ratio column stays under "Columns".
-  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'reac', 'pf', 'ps', 'm60', 'saf150', 'ov', 'spon'];
+  const DEF_COLS = ['name', 'type', 'city', 'st', 'd', 'units', 'reac', 'flood', 'pf', 'ps', 'm60', 'saf150', 'ov', 'spon'];
   let SHOWCOL = new Set(DEF_COLS);
-  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.m60')) { SHOWCOL.delete('pm'); SHOWCOL.add('m60'); localStorage.setItem('hap.cols.m60', '1'); } if (!localStorage.getItem('hap.cols.reac')) { SHOWCOL.add('reac'); localStorage.setItem('hap.cols.reac', '1'); } } } catch (_) { /* private mode */ }
+  try { const v = JSON.parse(localStorage.getItem('hap.cols') || 'null'); if (Array.isArray(v) && v.length) { SHOWCOL = new Set(['name', ...v]); if (!localStorage.getItem('hap.cols.m60')) { SHOWCOL.delete('pm'); SHOWCOL.add('m60'); localStorage.setItem('hap.cols.m60', '1'); } if (!localStorage.getItem('hap.cols.reac')) { SHOWCOL.add('reac'); localStorage.setItem('hap.cols.reac', '1'); } if (!localStorage.getItem('hap.cols.flood')) { SHOWCOL.add('flood'); localStorage.setItem('hap.cols.flood', '1'); } } } catch (_) { /* private mode */ }
   const visCols = () => COLS.filter(c => SHOWCOL.has(c.k));
   const VIEWS = { near: { rows: () => NEAR, get cols() { return visCols(); } }, view: { rows: () => INVIEW, get cols() { return visCols().filter(c => c.k !== 'd' || S.ctr); } } };
   const ttl = c => c.tf ? c.tf() : c.t;
@@ -517,22 +545,24 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
   const dsec = (title, body) => `<h3>${title}</h3>${body}`;
   /* ---------- soft funding near here (softfund.js, California tax-credit deals) ---------- */
   // D row: [app, name, city, county, lat, lon, approx, year, credit, outcome, units, doc kind, staff report url, app url, sources]
-  let SOFT = null, softLoading = null;
-  const loadSoft = () => softLoading || (softLoading = loadJs('map/softfund.js?v=5', 'HAP_SOFT').then(x => (SOFT = x)).catch(() => null));
+  // One file per state with parsed applications: California (CTCAC) and, in beta, Texas (TDHCA; a sample so far).
+  const SOFT_SRC = { CA: ['map/softfund.js?v=5', 'HAP_SOFT', 'CTCAC', 'California'], TX: ['map/softfund_tx.js?v=1', 'HAP_SOFT_TX', 'TDHCA', 'Texas'] };
+  const SOFTS = {}, softLoading = {};
+  const loadSoft = st => softLoading[st] || (softLoading[st] = loadJs(SOFT_SRC[st][0], SOFT_SRC[st][1]).then(x => (SOFTS[st] = x)).catch(() => null));
+  // Which state's deals apply: the place's own state, or for a dropped pin the nearest located place within 25 miles.
+  const softState = e => { if (SOFT_SRC[e.st]) return e.st; if (!e.pin) return null; let b = null, bd = 25; for (const x of ALL) if (!x.approx && SOFT_SRC[x.st]) { const d = dist(e, x); if (d < bd) { bd = d; b = x; } } return b ? b.st : null; };
   const OUTC = { A: 'Awarded', R: 'Recommended', W: 'Waitlisted', N: 'Not funded', U: 'Outcome unknown' };
   const won = d => d[9] === 'A' || d[9] === 'R';
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   const usdM = v => !ok(v) ? '–' : v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : usd(v);
   const loanTxt = t => { if (!t) return ''; const s = String(t).replace(/^loan,\s*/i, '').replace(/\s+loan$/i, '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };
   const PTYPE = { city: 'City', county: 'County', state: 'State', federal: 'Federal', regional: 'Regional', private: 'Private', other: 'Other' };
-  function softPlace(e) {
-    if (!SOFT) return null;
+  function softPlace(e, SOFT) {
     let near = null, nd = Infinity;
     for (const d of SOFT.D) if (d[4] != null && !d[6]) { const x = dist(e, { lat: d[4], lon: d[5] }); if (x < nd) { nd = x; near = d; } }
-    if (e.st !== 'CA' && !(e.pin && nd < 25)) return null;
     return { city: (e.city || '').toUpperCase(), county: (e.county || (nd < 15 && near ? near[3] : '') || '').toLowerCase(), cityName: e.city, countyName: e.county || (nd < 15 && near ? near[3] : '') };
   }
-  function softDeals(e, pl, scope) {
+  function softDeals(e, pl, scope, SOFT) {
     const D = SOFT.D;
     if (scope === 'city') return pl.city ? D.filter(d => d[2].toUpperCase() === pl.city) : [];
     if (scope === 'county') return pl.county ? D.filter(d => d[3].toLowerCase() === pl.county) : [];
@@ -545,14 +575,14 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     ['loan_terms', 'Loan terms'], ['limits', 'Limits'], ['eligibility', 'Eligibility'], ['stacking', 'Stacking'], ['how_awarded', 'How awarded'],
     ['latest_round', 'Latest round'], ['administrator', 'Administrator'], ['form', 'Form']];
   const ruleTxt = v => Array.isArray(v) ? v.filter(Boolean).join('; ') : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('; ') : v == null ? '' : String(v);
-  function progInfo(p) {
+  function progInfo(p, stLabel) {
     const f = p[5], r = p[6];
     let x = '';
     if (f && f.n) {
       const rows = [['Housing type', mixTxt(f.ht)], ['Set-aside', mixTxt(f.sa)], ['Credit', mixTxt(f.cr)]];
       if (f.ami != null) rows.push(['Income mix', `average ${f.ami}% AMI · ${pctTxt(f.le30)} of restricted units at or below 30% AMI <span class="muted">(${f.ami_n} application unit mixes)</span>`]);
       if (f.sn) rows.push(['Special needs', `${pctTxt(f.sn)} of units${f.pop ? ' · ' + mixTxt(f.pop) : ''}`]);
-      x += `<div class="sf-info"><div class="sf-cap">What deals using it looked like <span class="muted">· ${f.n} California projects, ${pctTxt(f.won)} funded</span></div><dl>` +
+      x += `<div class="sf-info"><div class="sf-cap">What deals using it looked like <span class="muted">· ${f.n} ${stLabel} projects, ${pctTxt(f.won)} funded</span></div><dl>` +
         rows.filter(r => r[1]).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') + '</dl></div>';
     }
     if (r) {
@@ -564,12 +594,15 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     return x;
   }
   function softHtml(e) {
-    if (!SOFT) return e.st === 'CA' || e.pin ? sec('Soft funding near here', '<p class="hint">Loading CTCAC funding sources…</p>') : '';
-    const pl = softPlace(e); if (!pl) return '';
+    const st = softState(e); if (!st) return '';
+    const SOFT = SOFTS[st], [, , agency, stLabel] = SOFT_SRC[st];
+    if (!SOFT) return sec('Soft funding near here', `<p class="hint">Loading ${agency} funding sources…</p>`);
+    const pl = softPlace(e, SOFT);
     const nProj = a => new Set(a.map(d => d[15])).size;
-    const n = { city: nProj(softDeals(e, pl, 'city')), county: nProj(softDeals(e, pl, 'county')), radius: nProj(softDeals(e, pl, 'radius')) };
+    const n = { city: nProj(softDeals(e, pl, 'city', SOFT)), county: nProj(softDeals(e, pl, 'county', SOFT)), radius: nProj(softDeals(e, pl, 'radius', SOFT)) };
     let scope = S.sfScope && n[S.sfScope] ? S.sfScope : n.city ? 'city' : n.county ? 'county' : 'radius';
-    const deals = softDeals(e, pl, scope);
+    const deals = softDeals(e, pl, scope, SOFT);
+    const txNote = st === 'TX' ? ` <b>Texas is a sample so far</b>: ${SOFT.meta.unitmix_apps} of about 1,900 TDHCA applications (2018–2026) are parsed; the rest are queued, so absence here means nothing yet.` : '';
     const btn = (k, lbl) => `<button class="tab${k === scope ? ' active' : ''}" data-sf="${k}"${n[k] ? '' : ' disabled'}>${lbl} <span class="muted">${n[k]}</span></button>`;
     let x = `<div class="sf-scope">${btn('city', esc(pl.cityName || 'City'))}${btn('county', pl.countyName ? `${esc(pl.countyName)} County` : 'County')}${btn('radius', `Within ${S.radius} mi`)}</div>`;
     // One row per project and program: a project that applied in several rounds shows its funded application
@@ -589,7 +622,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
       return { p: SOFT.P[pi], rows, n: rows.length, won: rows.filter(r => won(r.d)).length,
         med: median(rows.map(r => r.amt)), medU: median(rows.filter(r => r.d[10]).map(r => r.amt / r.d[10])), y0: Math.min(...yrs), y1: Math.max(...yrs), tot: rows.reduce((s, r) => s + r.amt, 0) };
     }).sort((a, b) => b.n - a.n || b.tot - a.tot);
-    if (!progs.length) return sec('Soft funding near here', x + '<p class="hint">No CTCAC deal here used soft funding in 2018–2026.</p>');
+    if (!progs.length) return sec(`Soft funding near here <span class="muted">· ${stLabel} tax-credit deals</span>`, x + `<p class="hint">No ${agency} deal here used soft funding in 2018–2026.${txNote}</p>`);
     const LIM = 15, shown = S.sfAll ? progs : progs.slice(0, LIM);
     x += `<div class="sf-head"><span>Program</span><span class="num">Deals</span><span class="num">Median</span><span class="num">Per unit</span></div>`;
     x += shown.map(g => {
@@ -604,11 +637,13 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
           `<td class="num">${usd(r.amt)}${d[10] ? `<div class="muted">${usd(r.amt / d[10])}/unit</div>` : ''}</td></tr>`;
       }).join('');
       return `<details class="prog"><summary><span class="pn">${esc(name)}<small>${esc(sub)}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">site</a>` : ''}</small></span><span class="num">${g.n}<small>${g.won} won</small></span><span class="num">${usdM(g.med)}</span><span class="num">${usdM(g.medU)}</span></summary>` +
-        progInfo(g.p) + `<table class="mini sf-deals"><tbody>${list}</tbody></table></details>`;
+        progInfo(g.p, stLabel) + `<table class="mini sf-deals"><tbody>${list}</tbody></table></details>`;
     }).join('');
     if (progs.length > LIM) x += `<div class="callout"><button class="link" data-sfall="1">${S.sfAll ? `Show the top ${LIM} only` : `Show all ${progs.length} programs`}</button></div>`;
-    x += `<p class="hint">${nProj(deals)} projects (${deals.length} CTCAC applications), ${nProj(deals.filter(won))} funded. A project that applied in several rounds is counted once, at its funded application if any. Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report). Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.</p>`;
-    return sec('Soft funding near here <span class="muted">· California tax-credit deals</span>', x);
+    const srcTxt = st === 'TX' ? 'Permanent soft sources from the sources-of-funds schedule in TDHCA\'s full applications (2018–2026), so every row is "as applied".'
+      : 'Permanent soft sources from CTCAC staff reports (funded deals, 2018–2026) and applications (2021–2026; "as applied" when there is no staff report).';
+    x += `<p class="hint">${nProj(deals)} projects (${deals.length} ${agency} applications), ${nProj(deals.filter(won))} funded. A project that applied in several rounds is counted once, at its funded application if any. ${srcTxt} Click a program for its deals. City-centre locations are used for ${deals.filter(d => d[6] === 1).length} deals with no geocoded address.${txNote}</p>`;
+    return sec(`Soft funding near here <span class="muted">· ${stLabel} tax-credit deals</span>`, x);
   }
   /* ---------- private overlay: Freddie Mac ML loans, on localhost only ----------
      map/private/freddie.js is built from licensed MSIA files and git-ignored; the public site never requests it. */
@@ -631,6 +666,23 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
       `</tbody></table><p class="hint">Freddie Mac ${esc(deal)} investor report, distribution ${esc(asOf || '')}.</p>`).join('');
     return sec(`Freddie Mac loan <span class="muted">· private, this computer only</span>`, x);
   }
+  function termHtml(e) {
+    const rows = termOf(e); if (!rows) return '';
+    const x = '<table class="mini"><thead><tr><th>FHA #</th><th>Ended</th><th>How</th></tr></thead><tbody>' +
+      rows.slice().sort((a, b) => (b[1] > a[1]) - (b[1] < a[1])).map(([no, d, cat, src, claim]) => `<tr><td>${esc(no)}</td><td>${esc(d)}</td><td class="wrap">${esc(TERMT[cat] || cat)}${src && src.toLowerCase() !== cat && cat !== 'refinance' ? ` <span class="muted">· ${esc(src)}</span>` : ''}${claim ? ' <span class="rc rc-bad">claim</span>' : ''}</td></tr>`).join('') +
+      `</tbody></table><p class="hint">HUD-insured mortgages on this property that ended since 2018 (HUD's terminated multifamily mortgages file, through ${esc(TERM.meta.asof)}). A prepayment usually means a sale or a refinance; "refinanced" is HUD's own flag on the property, not proof for this loan. Linked by property name, city and ZIP, so check the FHA number against the active loans.</p>`;
+    return dsec('Insured loans paid off or ended', x);
+  }
+  const UTIER = { high: '', medium: 'likely match', low: 'possible match' };
+  function usdaHtml(e) {
+    const u = usdaOf(e); if (!u) return '';
+    const x = u.map(([p, t]) => { const [rd, , , name, addr, city, st, zip, units, prog, mat, exit, pre, preY, , , , nLoans] = p;
+      return `<table class="mini"><tbody><tr><td>USDA record</td><td class="num">${esc(name)}<div class="muted">${esc([addr, [city, st].filter(Boolean).join(' '), zip].filter(Boolean).join(', '))} · ${esc(rd)}${UTIER[t] ? ` · <span class="${t === 'low' ? 'muted' : ''}">${UTIER[t]}</span>` : ''}</div></td></tr>` +
+        `<tr><td>Program</td><td class="num">Section ${esc(prog)}${prog === '515' ? ' direct loan' : prog === '538' ? ' guaranteed loan' : ''}${nLoans > 1 ? ` · ${nLoans} loans` : ''}${ok(units) ? ` · ${int(units)} units` : ''}</td></tr>` +
+        (mat ? `<tr><td>Loan matures</td><td class="num">${esc(mat)}</td></tr>` : '') + (exit && exit !== mat ? `<tr><td>Estimated program exit</td><td class="num">${esc(exit)}</td></tr>` : '') +
+        (pre != null ? `<tr><td>Prepayment</td><td class="num">${pre ? `Eligible${preY ? ` since ${preY}` : ''}` : `Not eligible${preY ? ` · natural maturity ${preY}` : ''}`}</td></tr>` : '') + '</tbody></table>'; }).join('');
+    return dsec('USDA Rural Development', x + `<p class="hint">USDA RD Section 515 (direct) and 538 (guaranteed) multifamily portfolios as of ${esc(USDA.meta.as_of.section_515)} / ${esc(USDA.meta.as_of.section_538)}, matched to this place by address and name: a "likely" or "possible" match needs checking. Maturity and prepayment come from USDA's program-exit file (${esc(USDA.meta.as_of.section_515_exit)}); Section 538 publishes neither.</p>`);
+  }
   function renderDetail(e) {
     const h = e.h, q = e.lih;
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -645,6 +697,8 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     if (h) x += `<dt>HUD contract</dt><dd>${h[15] ? `${esc(h[14] || 'Active')} · overall exp. ${esc(h[17] || '?')}` : '<span class="muted">None active</span>'}</dd>`;
     if (q) x += `<dt>LIHTC</dt><dd>${esc(lihTxt(q))}</dd>`;
     if (ZN && !e.pin && e.zone) x += `<dt>2027 QCT/DDA</dt><dd>${zoneTxt(e.zone)}</dd>`;
+    if (OZ && !e.pin) { const t = ozTract(e); x += `<dt>Opportunity Zone</dt><dd>${t ? `Yes · tract ${esc(String([].concat(t)[0]))}` : 'No'}</dd>`; }
+    { const f = floodOf(e); if (f !== undefined) x += `<dt>FEMA flood zone</dt><dd>${f ? `${esc(f.zone)}${f.sfha ? ' · <b>Special Flood Hazard Area</b>' : ' · outside the high-risk area'}${f.mixed ? ' <span class="muted">(on a zone boundary)</span>' : ''}` : '<span class="muted">No flood zone mapped at this point</span>'}</dd>`; }
     if (e.hud) x += `<dt>HUD ID</dt><dd>${esc(e.id || '–')}</dd>`;
     x += '</dl>';
     const d = detOf(e), pending = !d && e.hud && e.st && !DETFAIL.has(e.st), P = detailParts(d);
@@ -659,12 +713,18 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     { const r = reacLatest(e); if (r) tiles.push([`<span class="rc ${reacCls(r[0])}">${r[0]}${r[1]}</span>`, `REAC score ${r[2] ? r[2].slice(0, 4) : ''}`]); }
     if (q && q[7]) { tiles.push([q[7], 'LIHTC placed in service']); tiles.push([y15At(e), 'LIHTC Year 15']); }
     if (ZN && !e.pin && e.zone) tiles.push([zoneTxt(e.zone), '2027']);
+    { const f = floodOf(e); if (f) tiles.push([`<span class="${f.sfha ? 'rc rc-bad' : ''}">${esc(f.zone)}</span>`, f.sfha ? 'flood zone · high risk' : 'FEMA flood zone']); }
+    if (ozTract(e)) tiles.push(['Yes', 'Opportunity Zone']);
+    { const d = termLatest(e); if (d) tiles.push([esc(d.slice(0, 4)), 'FHA loan ended']); }
+    { const u = usdaOf(e); if (u) tiles.push([`USDA ${esc(u[0][0][9])}`, u.length > 1 ? `${u.length} RD records` : 'rural development']); }
     const tileHtml = tiles.length ? `<div class="tiles">${tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : '';
     const isCtr = S.ctr && S.ctr.key === e.key;
     const callout = (e.approx ? '<p class="note">Location approximate (ZIP or area centre), so distances are rough.</p>' : '') +
       (isCtr ? '' : `<div class="callout"><button class="btn small" data-center="${esc(e.key)}">List everything within ${S.radius} mi of here</button></div>`);
     const loading = '<p class="hint">Loading contracts, contacts and financing…</p>';
-    const soft = softHtml(e), fred = freddieHtml(e);
+    const soft = softHtml(e), fred = freddieHtml(e), term = termHtml(e), usda = usdaHtml(e);
+    const nFin = (P.nF || 0) + (termOf(e) || []).length + (usdaOf(e) || []).length;
+    const finHtml = (pending ? loading : P.fha ? ((term || usda) ? dsec('Active FHA-insured loans', P.fha) : P.fha) : '') + usda + term + fred;
     const tabs = [{ id: 'overview', label: 'Overview', html: x + (e.pin ? '' : rentsHtml(e)) + callout }];
     if (e.hud && (pending || P.nC)) tabs.push({ id: 'contracts', label: 'Contracts', n: P.nC || null, html: pending ? loading : P.contracts });
     if (!e.pin && (hasRents ? fmrDetailHtml(e, true) : safRow(e))) tabs.push({ id: 'rents', label: 'Rents & FMR', html: hasRents ? fmrDetailHtml(e, true) : rentsHtml(e) });
@@ -672,7 +732,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
       rr.map(([s, l, d]) => `<tr><td>${esc(d || '?')}</td><td class="num"><span class="rc ${reacCls(s)}">${s}${l}</span></td><td>${reacStd(d)}</td><td class="wrap">${l ? esc(LETTER[l]) : reacStd(d) === 'NSPIRE' ? '<span class="muted">not flagged under NSPIRE</span>' : '<span class="muted">none flagged</span>'}</td></tr>`).join('') +
       `</tbody></table><p class="hint">HUD physical inspection scores (REAC), the last three released, as of ${esc(REAC.meta.asof)}. Under 60 fails; 60 to 79 is re-inspected sooner. NSPIRE replaced the UPCS standard in October 2023, so scores before and after are not strictly comparable. Letters on older scores: a = no health-and-safety deficiencies, b = some, c = at least one life-threatening.</p>` }); }
     if (e.hud && (pending || P.contacts)) tabs.push({ id: 'contacts', label: 'Contacts', html: pending ? loading : P.contacts });
-    if ((e.hud && (pending || P.nF)) || fred) tabs.push({ id: 'fha', label: 'Financing', n: P.nF || null, html: (pending ? loading : P.fha) + fred });
+    if ((e.hud && (pending || P.nF)) || fred || term || usda) tabs.push({ id: 'fha', label: 'Financing', n: nFin || null, html: finHtml });
     if (e.hud && (pending || P.nL)) tabs.push({ id: 'lihtc', label: 'LIHTC', n: P.nL || null, html: pending ? loading : P.lihtc });
     if (soft) tabs.push({ id: 'soft', label: 'Soft funding', html: soft });
     const cur = tabs.find(t => t.id === DTAB) ? DTAB : 'overview';
@@ -685,7 +745,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     $('#detail').hidden = false;
     if (!document.body.classList.contains('detail-open')) { document.body.classList.add('detail-open'); requestAnimationFrame(() => map.invalidateSize({ pan: false })); }
     if (pending) detailFor(e.st).then(() => { if (S.selE === e) renderDetail(e); });
-    if (!SOFT && (e.st === 'CA' || e.pin)) loadSoft().then(x => { if (x && S.selE === e) renderDetail(e); });
+    { const st = softState(e); if (st && !SOFTS[st]) loadSoft(st).then(x => { if (x && S.selE === e) renderDetail(e); }); }
   }
   $('#detailBody').addEventListener('click', ev => {
     const t = ev.target.closest('[data-dtab]'); if (t && S.selE) { DTAB = t.dataset.dtab; try { localStorage.setItem('hap.dtab', DTAB); } catch (_) { /* private mode */ } renderDetail(S.selE); return; }
@@ -729,18 +789,18 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     stateF.value = S.stf; fillCounties();
     $('#zone').value = S.zone; $('#type').value = S.type; $('#minUnits').value = S.minUnits; $('#pisMin').value = S.pisMin; $('#pisMax').value = S.pisMax;
     $('#activeOnly').checked = S.activeOnly; $('#exp').value = S.exp; $('#cur').value = S.cur; $('#radius').value = S.radius;
-    for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax']) $('#' + k).value = S[k];
+    for (const k of ['pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax', 'oz', 'flood', 'term']) $('#' + k).value = S[k];
     $('#f-spon').innerHTML = S.spon >= 0 ? `<span class="chip">${esc(sponLabel(S.spon))} <span class="n">${(SP_N.get(S.spon) || 0).toLocaleString()}</span><button class="link" data-clear-spon title="Remove">×</button></span>` : '<span class="muted">All owners</span>';
   }
   function renderCtr() {
     $('#ctrInfo').innerHTML = S.ctr ? `Area: <b>${esc(S.ctr.label)}</b> · ${S.radius} mi · see the Nearby tab` : 'No area set. Pick a search result or drop a pin to list everything within the radius.';
     const n = [S.type !== 'any', S.stf, S.county, S.zone, ok(S.minUnits), ok(S.pisMin) || ok(S.pisMax), S.activeOnly, S.exp, S.cur, S.spon >= 0,
-      ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max), ok(S.reacMin) || ok(S.reacMax)].filter(Boolean).length;
+      ok(S.pfMin) || ok(S.pfMax), ok(S.psMin) || ok(S.psMax), ok(S.y15Max), ok(S.reacMin) || ok(S.reacMax), S.oz, S.flood, S.term].filter(Boolean).length;
     $('#filtersBtn').textContent = n ? `Filters (${n})` : 'Filters';
   }
   // The screen in the address bar: area, radius, tab, every non-default filter and the open property, so a colleague
   // opens exactly what you see. replaceState does not fire hashchange, so writing it never re-reads it.
-  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'cur', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax'];
+  const HASH_KEYS = ['stf', 'county', 'zone', 'type', 'minUnits', 'pisMin', 'pisMax', 'exp', 'cur', 'pfMin', 'pfMax', 'psMin', 'psMax', 'y15Max', 'reacMin', 'reacMax', 'oz', 'flood', 'term'];
   let hashLock = false;
   function writeHash() {
     if (hashLock) return;
@@ -866,7 +926,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
   $$('[data-r]').forEach(b => b.addEventListener('click', () => { S.radius = +b.dataset.r; syncControls(); refresh(); }));
   const bind = (id, k) => $(id).addEventListener('change', e => { S[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; syncControls(); refresh(); });
   bind('#type', 'type'); bind('#zone', 'zone'); bind('#minUnits', 'minUnits'); bind('#pisMin', 'pisMin'); bind('#pisMax', 'pisMax'); bind('#activeOnly', 'activeOnly'); bind('#exp', 'exp'); bind('#cur', 'cur');
-  bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max'); bind('#reacMin', 'reacMin'); bind('#reacMax', 'reacMax');
+  bind('#pfMin', 'pfMin'); bind('#pfMax', 'pfMax'); bind('#psMin', 'psMin'); bind('#psMax', 'psMax'); bind('#y15Max', 'y15Max'); bind('#reacMin', 'reacMin'); bind('#reacMax', 'reacMax'); bind('#oz', 'oz'); bind('#flood', 'flood'); bind('#term', 'term');
   $('#resetAll').addEventListener('click', resetAll);
   function setView(v) { S.view = v; $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v)); }
   $$('.tab').forEach(t => t.addEventListener('click', () => { setView(t.dataset.view); refresh(); }));
@@ -908,6 +968,16 @@ function start(HUD, LIH, SAF, RENT, MT, REAC) {
     <ul><li>HUD's physical inspection scores for ${REAC.meta.properties.toLocaleString()} multifamily properties, the last three released per property, from HUD's <a href="${esc(REAC.meta.page)}" target="_blank" rel="noopener">Physical Inspection Scores</a> page (as of ${esc(REAC.meta.asof)}). 0 to 100; under 60 fails. NSPIRE replaced the UPCS standard in October 2023; the letters a/b/c on older scores flag health-and-safety deficiencies (none / some / life-threatening). The "REAC score" column and the "Inspection score" filter use the latest score.</li></ul>` : ''}
     <h3>2027 QCT / DDA</h3>
     <ul><li>HUD's 2027 Qualified Census Tracts and Difficult Development Areas (effective 2027-01-01), tested point-in-polygon for every place. Turn the polygons on from "On the map"; filter by them in the sidebar.</li></ul>
+    ${OZ ? `<h3>Opportunity Zones</h3>
+    <ul><li>${OZ.meta.counts.hud_in_oz.toLocaleString()} HUD properties and ${OZ.meta.counts.lihtc_in_oz.toLocaleString()} LIHTC projects sit in one of the ${OZ.meta.counts.designated_tracts.toLocaleString()} census tracts designated as Qualified Opportunity Zones in 2018 (Treasury/CDFI Fund list, IRS Notices 2018-48 and 2019-42, tested point-in-polygon against 2010 tract boundaries). The November 2026 redesignation is not applied yet.</li></ul>` : ''}
+    ${FLOOD ? `<h3>FEMA flood zones</h3>
+    <ul><li>The FEMA National Flood Hazard Layer zone at every place's point (${FLOOD.meta.counts.coordinates_queried.toLocaleString()} points, queried ${esc(FLOOD.meta.sources[0].accessed)}). A, AE, AH, AO, V and VE are Special Flood Hazard Areas (1% annual chance; flood insurance is required on federally backed loans); X is outside them, and "none" means FEMA has no zone mapped there. A point lookup, not a flood determination or an elevation certificate.</li></ul>` : ''}
+    ${TERM ? `<h3>Insured loans paid off or ended</h3>
+    <ul><li>${TERM.meta.rows.toLocaleString()} HUD-insured multifamily mortgages that ended since 2018 (HUD's terminated multifamily mortgages file, through ${esc(TERM.meta.asof)}); ${TERM.meta.matched_properties.toLocaleString()} are linked to a property here by name, city and ZIP, the rest belong to properties outside HUD's current assisted portfolio. A prepayment is the sale-or-refinance signal; the "FHA loan paid off" filter and the "FHA loan ended" column use the latest one.</li></ul>` : ''}
+    ${USDA ? `<h3>USDA Rural Development</h3>
+    <ul><li>${USDA.meta.counts.section_515.toLocaleString()} Section 515 and ${USDA.meta.counts.section_538.toLocaleString()} Section 538 multifamily properties from USDA RD's published portfolios (${esc(USDA.meta.as_of.section_515)} / ${esc(USDA.meta.as_of.section_538)}), with loan maturity and prepayment eligibility from the program-exit file. ${USDA.meta.counts.matched_hud.toLocaleString()} are matched to HUD properties and ${USDA.meta.counts.matched_lihtc.toLocaleString()} to LIHTC projects by address and name; the ${USDA.meta.counts.unmatched.toLocaleString()} matched to neither are not drawn yet.</li></ul>` : ''}
+    <h3>Soft funding near here</h3>
+    <ul><li>California: permanent soft sources on every CTCAC tax-credit deal 2018–2026, from staff reports and applications, with researched program rules. Texas (beta): the same from TDHCA's full applications, but only a sample is parsed so far (18 of about 1,900), so Texas results are illustrative until the rest are processed.</li></ul>
     <h3>Using the map</h3>
     <ul><li>Search finds any HUD property, LIHTC project, state, ZIP, address (Esri geocoder) or coordinates; "Drop a pin" picks any point. The pick becomes the center of an area, and the Nearby tab lists everything within the radius. The In view tab lists whatever is inside the current map window.</li>
       <li>Owner group (likely sponsor): HUD owner entities are usually single-asset LLCs or LPs, so they are grouped by a shared organization email domain (free and ISP mail ignored) or, without one, a shared mailing address. Search a sponsor name or email domain (e.g. "mercyhousing") and pick the owner-group result, or open a HUD property and click "show all" next to its owner group. It is a lead, not proof of control.</li>
