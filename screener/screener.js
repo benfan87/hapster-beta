@@ -1410,7 +1410,7 @@ function start(D) {
     <h3>Sources</h3>
     <p>HUD Multifamily contract rents and utility allowances (${esc(M.hud.name)}, as of ${esc(M.hud.asof)}); HUD FY2019–FY2027 Small Area FMR files; rent studies in the Rent Grid Library. Built ${esc(M.built)}.
       ${P.length.toLocaleString()} ${esc(SN)} HUD properties with rent lines, ${M.lines.toLocaleString()} rent lines.</p>
-    <h3>The property panel (beta)</h3>
+    <h3>The property panel</h3>
     <ul><li>Click any place for its key figures, then tabs: Overview, Rents &amp; estimate (where the estimate comes from and every rent line against SAFMR), Rent studies, Contracts, Inspections, Financing and Soft funding. The open tab is remembered. "Hide filters" in the header gives the map and the list the room; "Columns" above the table hides columns per tab (the CSV always carries every column). The address bar carries the area, radius, tab, settings and open place, so the link reopens the same screen for anyone with the password.</li></ul>
     ${REAC ? `<h3>Inspection scores (REAC)</h3>
     <ul><li>HUD's physical inspection scores for ${REAC.meta.properties.toLocaleString()} multifamily properties, the last three released per property, from HUD's <a href="${esc(REAC.meta.page)}" target="_blank" rel="noopener">Physical Inspection Scores</a> page (as of ${esc(REAC.meta.asof)}). 0 to 100; under 60 fails. NSPIRE replaced the UPCS standard in October 2023; the letters a/b/c on older scores flag health-and-safety deficiencies (none / some / life-threatening). The "REAC score" column and the "Inspection score" filter use the latest score.</li></ul>` : ''}
