@@ -206,8 +206,8 @@
     const SHORT = { story: 'Story', building: 'Building', strategy: 'Strategy', chain: 'Ownership', credits: 'Tax credits', debt: 'Debt & HAP', news: 'News', signals: 'Signals', questions: 'Questions', timeline: 'Timeline', sources: 'Sources' };
     const nav = `<div class="localnav"><div class="in"><span class="lname">${esc(x.name)}${vHtml(x.verdict)}</span><nav>${secs.map(([id, t, , n]) => `<a href="#${encodeURIComponent(slug)}/${id}" data-sec="${id}">${esc(SHORT[id] || t)}${n ? `<span class="n">${int(n)}</span>` : ''}</a>`).join('')}</nav><span class="acts">${mapBtn(c, 'btn small on')}<a class="btn small" href="${screenerHref(c)}">Screener</a><button class="btn small" id="printBtn2">Print</button></span></div></div>`;
     const main = secs.map(([id, t, h, n]) => `<section class="psec" id="sec-${id}"><h2>${esc(t)}${n ? ` <span class="muted">· ${int(n)}</span>` : ''}</h2>${h}</section>`).join('');
-    $('#page').innerHTML = `${nav}<div class="propwrap"><p class="crumbs"><a href="../#">‹ Map</a> · <a href="index.html?st=CA">Screener</a> · <a href="owners.html">Owners</a></p><header class="prophead card">${head}${tileHtml}</header><div class="propcols"><main class="propmain dos card">${main}</main><aside class="proprail card">${railHtml(x, c, slug)}</aside></div></div>`;
-    document.title = `${x.name} · Property · Rent Screener`;
+    $('#page').innerHTML = `${nav}<div class="propwrap"><p class="crumbs"><a href="properties.html">‹ All properties</a></p><header class="prophead card">${head}${tileHtml}</header><div class="propcols"><main class="propmain dos card">${main}</main><aside class="proprail card">${railHtml(x, c, slug)}</aside></div></div>`;
+    document.title = `${x.name} · HAPster`;
     $('#asof').textContent = `Dossier ${x.date}${c.hud_rec ? ` · HUD files ${(c.hud_rec.as_of || '').slice(0, 10)}` : ''}`;
     $('#printBtn2').addEventListener('click', () => window.print());
     $$('.localnav nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const s = $(`#sec-${a.dataset.sec}`); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); history.replaceState(null, '', a.getAttribute('href')); }));
@@ -233,18 +233,18 @@
   function renderQueued(rec, slug) {
     const why = rec.s === 'working' ? 'The research dossier for this property is being written now.' : 'This property is in the California Year 15 queue; its research dossier has not been written yet.';
     const D = window.RS_DOSSIERS, meta = D && D.meta;
-    $('#page').innerHTML = `<div class="propwrap"><p class="crumbs"><a href="../#">‹ Map</a> · <a href="index.html?st=CA">Screener</a> · <a href="owners.html">Owners</a></p><header class="prophead card"><h1 class="propname">${esc(rec.n)} <span class="b lih">LIHTC</span></h1><p class="propwhere">${esc([rec.c, rec.co && rec.co + ' County'].filter(Boolean).join(' · '))}</p>
+    $('#page').innerHTML = `<div class="propwrap"><p class="crumbs"><a href="properties.html">‹ All properties</a></p><header class="prophead card"><h1 class="propname">${esc(rec.n)} <span class="b lih">LIHTC</span></h1><p class="propwhere">${esc([rec.c, rec.co && rec.co + ' County'].filter(Boolean).join(' · '))}</p>
       <div class="tiles">${rec.u != null ? tile(int(rec.u), 'units') : ''}${rec.y15 ? tile(esc(rec.y15), 'Year 15') : ''}${rec.ct ? tile(esc(rec.ct), 'CTCAC') : ''}</div>
       <p class="note">${why}${meta ? ` ${int(meta.done)} of ${int(meta.queued)} are done.` : ''}</p>
       <p class="raillinks">${rec.hud ? `<a class="btn small on" href="../#sel=${encodeURIComponent(rec.hud)}">Open on the map</a>` : rec.lih ? `<a class="btn small on" href="../#sel=${encodeURIComponent('L:' + rec.lih)}">Open on the map</a>` : ''}</p></header></div>`;
-    document.title = `${rec.n} · Property · Rent Screener`;
+    document.title = `${rec.n} · HAPster`;
   }
-  const notFound = what => { $('#page').innerHTML = `<div class="propwrap"><p class="crumbs"><a href="../#">‹ Map</a> · <a href="index.html?st=CA">Screener</a> · <a href="owners.html">Owners</a></p><header class="prophead card"><h1 class="propname">No page for ${esc(what)}</h1><p class="note">The property page covers the California Year 15 set. Search the <a href="../#">map</a> for anything else.</p></header></div>`; };
+  const notFound = what => { $('#page').innerHTML = `<div class="propwrap"><p class="crumbs"><a href="properties.html">‹ All properties</a></p><header class="prophead card"><h1 class="propname">No page for ${esc(what)}</h1><p class="note">No property in the California Year 15 set has this page name. <a href="properties.html?q=${encodeURIComponent(String(what).replace(/-/g, ' '))}">Search the directory</a> for it, or the <a href="../index.html">map</a> for anything else.</p></header></div>`; };
   let current = null;
   async function route() {
     const raw = decodeURIComponent(location.hash.slice(1));
     const m = /^(?:id=([^/]+)|([^/]+))(?:\/(.+))?$/.exec(raw);
-    if (!m) { $('#page').innerHTML = '<div class="propwrap"><p class="crumbs"><a href="../#">‹ Map</a></p><header class="prophead card"><h1 class="propname">Property</h1><p class="note">Open a property from the <a href="../#">map</a>, the <a href="index.html?st=CA">screener</a> or an <a href="owners.html">owner profile</a>.</p></header></div>'; return; }
+    if (!m) { $('#page').innerHTML = '<div class="propwrap"><p class="crumbs"><a href="properties.html">‹ All properties</a></p><header class="prophead card"><h1 class="propname">Property</h1><p class="note">Open a property from the <a href="../#">map</a>, the <a href="index.html?st=CA">screener</a> or an <a href="owners.html">owner profile</a>.</p></header></div>'; return; }
     let slug = m[2], secId = m[3];
     if (m[1]) {
       const D = await loadIndex(); const id = m[1].replace(/^L:/, '');

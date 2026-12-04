@@ -157,7 +157,7 @@
     const pane = tabs.find(t => t.id === cur);
     $('#profile').innerHTML = head + tiles + bar + `<div class="dpane">${pane.html(p)}</div>`;
     $$('#profile [data-dtab]').forEach(b => b.addEventListener('click', () => { S.tab = b.dataset.dtab; renderProfile(p); }));
-    document.title = `${p.name} · Owners · Rent Screener`;
+    document.title = `${p.name} · Owners · HAPster`;
   }
   function route() {
     const m = location.hash.match(/^#org\/(.+)$/);
@@ -168,7 +168,7 @@
       loadProfile(slug).then(p => { if (location.hash !== `#org/${m[1]}`) return; if (p) renderProfile(p); else $('#profile').innerHTML = '<p><a href="#" class="back">‹ All owners</a></p><p class="note">No profile for this organization.</p>'; });
       window.scrollTo(0, 0);
     } else {
-      $('#profile').hidden = true; $('#browse').hidden = false; document.title = 'Owners · Rent Screener';
+      $('#profile').hidden = true; $('#browse').hidden = false; document.title = 'Owners · HAPster';
       const q = new URLSearchParams(location.hash.slice(1)).get('q'); if (q != null && q !== S.q) { S.q = q; $('#q').value = q; }
       renderList();
     }

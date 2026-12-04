@@ -180,3 +180,6 @@ details.prog > summary .num small { font-size: 10.5px; }
 @media (max-width: 720px) { .closing-cols { grid-template-columns: 1fr; } .closing .kv.team { grid-template-columns: 96px 1fr; } }
 
 .dos-meta .fullpage { white-space: nowrap; font-weight: 600; }
+.properties-page a.plain { text-decoration: none; }
+.properties-page #otbl td.nowrap { white-space: nowrap; }
+.properties-page #otbl td:first-child { min-width: 200px; }

@@ -121,3 +121,13 @@ body[data-theme="apple"] .loading { background: rgba(245, 245, 247, .94); }
   body[data-theme="apple"] .side, body[data-theme="apple"] .results, body[data-theme="apple"] .map { border-radius: 0; box-shadow: none; }
   body[data-theme="apple"] .detail { border-radius: 0; }
 }
+
+/* Site nav: one HAPster bar on every page (map, properties, owners, screener); the current page sits in the grey pill */
+body[data-theme="apple"] .sitenav { display: flex; gap: 2px; margin-left: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+body[data-theme="apple"] .sitenav::-webkit-scrollbar { display: none; }
+body[data-theme="apple"] .sitenav a { color: var(--ap-2); text-decoration: none; font-size: 13px; font-weight: 500; padding: 5px 11px; border-radius: 980px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+body[data-theme="apple"] .sitenav a:hover { color: var(--ap-ink); background: var(--ap-bg); }
+body[data-theme="apple"] .sitenav a.cur { color: var(--ap-ink); background: #e8e8ed; font-weight: 600; }
+body[data-theme="apple"] .sitenav svg { opacity: .6; }
+body[data-theme="apple"] .top .brand { color: var(--ap-ink); text-decoration: none; }
+@media (max-width: 700px) { body[data-theme="apple"] .sitenav a { padding: 4px 8px; font-size: 12.5px; } body[data-theme="apple"] .top { gap: 8px; } body[data-theme="apple"] .top .asof { display: none; } }

@@ -38,7 +38,7 @@ if (!stName[ST]) ST = 'US';
 const fillStates = sel => { sel.innerHTML = STATES.map(([c, n]) => `<option value="${c}">${esc(c === 'US' ? 'United States (all states)' : n)}</option>`).join(''); sel.value = ST; };
 function setState(c) {
   ST = c; store.set('rsState', c);
-  document.title = `${stName[c]} Rent Screener`;
+  document.title = `${stName[c]} Rent Screener · HAPster`;
   $('.gate h1').textContent = `${stName[c]} Rent Screener`;
   history.replaceState(null, '', location.pathname + '?st=' + c + location.hash);
 }
