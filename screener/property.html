@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Property · Rent Screener</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="screener.css?v=6">
+<link rel="stylesheet" href="../map/map.css?v=13">
+<link rel="stylesheet" href="../map/themes/apple.css?v=4">
+<link rel="stylesheet" href="property.css?v=3">
+</head>
+<body data-theme="apple" class="owners-page property-page">
+<header class="top">
+  <a class="brand" href="index.html">Rent Screener</a>
+  <span class="crumb muted">› <a href="../#" class="muted">Map</a> › Property</span>
+  <div class="asof" id="asof"></div>
+  <button class="link" id="aboutBtn">How it works</button>
+</header>
+<div id="page"><div class="propwrap"><p class="note">Loading…</p></div></div>
+<dialog id="about"><div id="aboutBody">
+  <h2>The property page</h2>
+  <p>One page per building in the California Year 15 set: the research dossier in reading order, with the HUD and LIHTC records, the last inspection scores, the organizations behind it and the other Year 15 properties within five miles.</p>
+  <p>The dossier was written by an agent from public sources: CTCAC and CDLAC staff reports and applications, HUD's Section 8 and LIHTC databases, county records where a county publishes them, nonprofit filings, the sponsor's own pages, council and housing-authority agendas, and the press. Every statement carries a numbered source; an inference is labelled as one. Nothing comes from CoStar or a rent study. The page has not been reviewed by a person.</p>
+  <p>Rents, the contract-rent gap and the rent studies near a building are in the screener, which needs a password; the "Open in the screener" link in the rail goes there.</p>
+</div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="property_page.js?v=2"></script>
+</body>
+</html>

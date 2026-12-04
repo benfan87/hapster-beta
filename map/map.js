@@ -36,11 +36,12 @@ Promise.all([loadJs('screener/hud_all.js?v=2', 'RS_HUD'), loadJs('screener/lihtc
   loadJs('map/mtsp.js?v=1', 'HAP_MTSP').catch(() => null), loadJs('map/reac.js?v=1', 'HAP_REAC').catch(() => null),
   // Beta layers (built by the overnight Codex jobs, 2026-12-01): each is optional, so a missing file costs only its feature.
   loadJs('map/oz.js?v=1', 'HAP_OZ').catch(() => null), loadJs('map/flood.js?v=1', 'HAP_FLOOD').catch(() => null),
-  loadJs('map/fha_terminations.js?v=1', 'HAP_FHA_TERM').catch(() => null), loadJs('map/usda.js?v=1', 'HAP_USDA').catch(() => null)])
-  .then(([h, l, f, r, m, rc, oz, fl, tm, us]) => { start(h, l, f, r, m, rc, oz, fl, tm, us); $('#loading').remove(); })
+  loadJs('map/fha_terminations.js?v=1', 'HAP_FHA_TERM').catch(() => null), loadJs('map/usda.js?v=1', 'HAP_USDA').catch(() => null),
+  loadJs('screener/dossiers.js?v=1', 'RS_DOSSIERS').catch(() => null)])
+  .then(([h, l, f, r, m, rc, oz, fl, tm, us, ds]) => { start(h, l, f, r, m, rc, oz, fl, tm, us, ds); $('#loading').remove(); })
   .catch(() => { $('#loading div').innerHTML = 'The HUD and LIHTC files did not load.<small>Check the connection and reload the page.</small>'; });
 
-function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
+function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
   // HUD physical inspection scores (REAC, NSPIRE since October 2023): map/reac.js, tools/build_reac.py. Latest first.
   const reacOf = e => (REAC && e.id && REAC.R[e.id]) || null;
   const reacLatest = e => { const r = reacOf(e); return r ? r[0] : null; };
@@ -49,6 +50,22 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
   const LETTER = { a: 'no health-and-safety deficiencies', b: 'health-and-safety deficiencies', c: 'at least one life-threatening deficiency' };
   const reacCls = s => s == null ? '' : s < 60 ? 'rc-bad' : s < 80 ? 'rc-mid' : 'rc-good';
   const reacHtml = e => { const r = reacLatest(e); return r ? `<span class="rc ${reacCls(r[0])}" title="${esc(reacStd(r[2]))} inspection released ${esc(r[2] || '?')}${r[1] ? ', ' + LETTER[r[1]] : ''}">${r[0]}${r[1]}</span> <span class="muted">${r[2] ? r[2].slice(0, 4) : ''}</span>` : '–'; };
+  /* ---------- deal dossiers (screener/dossiers.js, tools/build_dossiers.py): the public extract of the California Year 15
+     research dossiers, keyed by HUD property id, HUD LIHTC id or CTCAC number. The index says whether a place has one; the
+     detail (screener/dossiers/<slug>.js) loads when its Building tab opens. ---------- */
+  const DOSSP = {};
+  const dosRec = e => { if (!DOSS || !e || e.pin) return null; const s = (e.id && DOSS.by[e.id]) || (e.lihId && DOSS.by[e.lihId]) || null; return s ? Object.assign({ slug: s }, DOSS.D[s]) : null; };
+  const dosDetail = s => (window.RS_DOSSIER || {})[s] || null;
+  const loadDossier = s => DOSSP[s] || (DOSSP[s] = new Promise((res, rej) => {
+    if (dosDetail(s)) return res(dosDetail(s));
+    const el = document.createElement('script'); el.src = `screener/dossiers/${s}.js?v=1`;
+    el.onload = () => (dosDetail(s) ? res(dosDetail(s)) : rej(new Error('empty'))); el.onerror = rej; document.head.appendChild(el);
+  }).catch(() => null));
+  const VCLS = { traded: 'rc-bad', 'in motion': 'rc-mid', quiet: 'rc-good' };
+  const vHtml = v => v ? `<span class="rc ${VCLS[v] || ''}">${esc(v)}</span>` : '';
+  const dosTxt = e => { const d = dosRec(e); return d ? (d.v || d.s) : null; };
+  const dosHtml = e => { const d = dosRec(e); return !d ? '–' : d.v ? vHtml(d.v) : `<span class="muted">${esc(d.s === 'working' ? 'being written' : d.s)}</span>`; };
+  const dosMoney = v => !ok(v) ? '–' : (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-US');
   /* ---------- place layers: Opportunity Zones (map/oz.js) and FEMA flood zones (map/flood.js), by HUD id, else LIHTC id ---------- */
   // OZ: hud[id] / lihtc[id] = 2010 tract GEOID (an array when a LIHTC id spans tracts); absent = tested, not in a zone.
   const ozTract = e => OZ && !e.pin ? ((e.id && OZ.hud[e.id]) || (e.lihId && OZ.lihtc[e.lihId]) || null) : null;
@@ -231,6 +248,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
     ...(OZ ? [C('oz', 'Opp. Zone', r => ozTxt(r.e), { tip: 'Inside a Qualified Opportunity Zone census tract (2018 designations, 2010 tract boundaries)' })] : []),
     ...(TERM ? [C('term', 'FHA loan ended', r => termLatest(r.e), { tip: 'Latest HUD-insured mortgage that ended since 2018 (prepaid, refinanced, matured or claimed): a sale or refinance signal' })] : []),
     ...(USDA ? [C('usda', 'USDA RD', r => { const u = usdaOf(r.e); return u ? u.map(x => x[0][9]).filter((v, i, a) => a.indexOf(v) === i).map(v => 'Sec. ' + v).join(', ') : null; }, { tip: 'USDA Rural Development Section 515 (direct) or 538 (guaranteed) loan matched to this place' })] : []),
+    ...(DOSS ? [C('dossier', 'Dossier', r => dosTxt(r.e), { f: r => dosHtml(r.e), tip: 'Verdict of the research dossier on this property (California Year 15 LIHTC properties): traded, in motion, quiet or usda; open = not written yet' })] : []),
     C('owner', 'Owner', r => r.e.owner), C('spon', 'Owner group', r => sponLabel(r.e.spon), { tip: 'Likely sponsor: owner entities sharing an email domain or mailing address' }),
     C('mgmt', 'Management agent', r => r.e.mgmt),
     C('id', 'ID', r => r.e.id || r.e.lihId, { tip: 'HUD property ID, else the LIHTC id' }),
@@ -683,6 +701,75 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
         (pre != null ? `<tr><td>Prepayment</td><td class="num">${pre ? `Eligible${preY ? ` since ${preY}` : ''}` : `Not eligible${preY ? ` · natural maturity ${preY}` : ''}`}</td></tr>` : '') + '</tbody></table>'; }).join('');
     return dsec('USDA Rural Development', x + `<p class="hint">USDA RD Section 515 (direct) and 538 (guaranteed) multifamily portfolios as of ${esc(USDA.meta.as_of.section_515)} / ${esc(USDA.meta.as_of.section_538)}, matched to this place by address and name: a "likely" or "possible" match needs checking. Maturity and prepayment come from USDA's program-exit file (${esc(USDA.meta.as_of.section_515_exit)}); Section 538 publishes neither.</p>`);
   }
+  /* ---------- Building tab: the research dossier ---------- */
+  const KINDW = { fact: 'Fact', inference: 'Inference', verdict: 'Verdict', signal: 'Signal' };
+  function dossierHtml(e, d) {
+    if (d.s !== 'done') return `<p class="note">${d.s === 'working' ? 'The research dossier for this property is being written now.' : 'This property is in the California Year 15 queue; its research dossier has not been written yet.'}${DOSS && DOSS.meta ? ` ${int(DOSS.meta.done)} of ${int(DOSS.meta.queued)} are done.` : ''}</p>`;
+    const x = dosDetail(d.slug);
+    if (!x) { loadDossier(d.slug).then(v => { if (v && S.selE === e) renderDetail(e); }); return '<p class="note">Loading the dossier…</p>'; }
+    const SRC = x.sources || {}, order = new Map();
+    const refs = r => (r || []).map(k => { if (!order.has(k)) order.set(k, order.size + 1); const n = order.get(k), f = SRC[k]; const t = f ? esc(f.label || f.url || k) : esc(k); return f && f.url ? `<sup><a href="${esc(f.url)}" target="_blank" rel="noopener" title="${t}">${n}</a></sup>` : `<sup title="${t}">${n}</sup>`; }).join('');
+    const txt = t => esc(t).replace(/\b(Inferred|Inference|Inferred from the pattern)(:)/g, '<span class="infer">$1$2</span>');
+    const paras = list => (list || []).map(p => `<p>${txt(p.t)}${refs(p.r)}</p>`).join('');
+    const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label || u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a>` : '';
+    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="screener/property.html#${encodeURIComponent(d.slug)}" target="_blank" rel="noopener">Open the full page ›</a></p>`;
+    // the building
+    const pv = x.preview || {}, mg = pv.management || {}, mp = pv.maps || {}, ps = pv.sources || {};
+    const srcLink = k => ps[k] ? ` <a class="tiny" href="${esc(ps[k])}" target="_blank" rel="noopener">source</a>` : '';
+    const where = [e.addr, e.city, e.st].filter(Boolean).join(', ');
+    const gmap = mp.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}`;
+    const gsv = mp.street_view || (e.lat != null ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${e.lat},${e.lon}` : null);
+    const gsat = mp.satellite || (e.lat != null ? `https://www.google.com/maps/@${e.lat},${e.lon},19z/data=!3m1!1e3` : null);
+    let kv = '<dl class="kv">';
+    kv += `<dt>See it</dt><dd>${[link(gmap, 'Google Maps'), link(gsv, 'Street View'), link(gsat, 'Satellite')].filter(Boolean).join(' · ')}</dd>`;
+    if (pv.photos && pv.photos.length) kv += `<dt>Photos</dt><dd>${pv.photos.slice(0, 6).map((u, i) => link(u, `${u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}`)).join(' · ')} <span class="muted">(pages that show the building)</span></dd>`;
+    else kv += '<dt>Photos</dt><dd><span class="muted">No public photo page found</span></dd>';
+    if (pv.website) kv += `<dt>Property website</dt><dd>${link(pv.website)}</dd>`;
+    if (mg.name || mg.website) kv += `<dt>Management</dt><dd>${esc(mg.name || '')}${mg.website ? ` · ${link(mg.website)}` : ''}${srcLink('management')}</dd>`;
+    kv += `<dt>Year built</dt><dd>${pv.year_built ? esc(pv.year_built) + srcLink('year_built') : '<span class="muted">unknown</span>'}</dd>`;
+    if (pv.stories) kv += `<dt>Stories</dt><dd>${esc(pv.stories)}${srcLink('stories')}</dd>`;
+    if (pv.construction) kv += `<dt>Construction</dt><dd>${esc(pv.construction)}${srcLink('construction')}</dd>`;
+    if (pv.rehab_years && pv.rehab_years.length) kv += `<dt>Rehabbed</dt><dd>${pv.rehab_years.map(esc).join(', ')}${srcLink('rehab_years')}</dd>`;
+    if (d.y15) kv += `<dt>Year 15</dt><dd>${esc(d.y15)}</dd>`;
+    if (d.ct) kv += `<dt>CTCAC</dt><dd>${esc(d.ct)}</dd>`;
+    kv += '</dl>';
+    h += dsec('The building', kv);
+    if (x.story && x.story.length) h += dsec('The short story', paras(x.story));
+    // the capital strategy
+    const st = x.strategy || {};
+    if ((x.play && x.play.length) || st.summary) {
+      let b = paras(x.play);
+      const tags = [...new Set([].concat(st.structure || [], st.plays || []))];
+      if (tags.length) b += `<p>${tags.map(t => `<span class="tag">${esc(String(t).replace(/_/g, ' '))}</span>`).join('')}</p>`;
+      const hd = (st.hard_debt || []).filter(r => r && (r.product || r.lender || r.amount));
+      if (hd.length) {
+        b += `<div class="scrollx"><table class="dt"><thead><tr><th>Hard debt</th><th>Lender</th><th class="num">Amount</th><th class="num">Rate</th><th class="num">Term</th><th>Year</th></tr></thead><tbody>`;
+        for (const r of hd) b += `<tr><td>${esc(r.product || '–')}</td><td class="wrap">${esc(r.lender || '–')}</td><td class="num">${dosMoney(r.amount)}</td><td class="num">${ok(r.rate) ? (r.rate < 1 ? (r.rate * 100).toFixed(2) : Number(r.rate).toFixed(2)) + '%' : '–'}${r.rate_kind && r.rate_kind !== 'null' ? ` <span class="muted">${esc(r.rate_kind)}</span>` : ''}</td><td class="num">${ok(r.term_years) ? r.term_years + ' y' : '–'}</td><td>${esc(r.year || '–')}</td></tr>`;
+        b += '</tbody></table></div>';
+      }
+      const soft = (st.soft || []).filter(r => r && (r.program || r.lender));
+      if (soft.length) b += `<p class="note">Soft: ${soft.map(r => `${esc(r.program || r.lender)}${r.amount ? ' ' + dosMoney(r.amount) : ''}${r.year ? ` (${esc(r.year)})` : ''}`).join(' · ')}</p>`;
+      const eq = st.equity || {};
+      if (eq.investor || eq.amount) b += `<p class="note">Equity: ${esc(eq.investor || 'investor not named')}${eq.amount ? ' ' + dosMoney(eq.amount) : ''}${ok(eq.price_per_credit) ? ` at $${Number(eq.price_per_credit).toFixed(2)} per credit` : ''}</p>`;
+      if (st.outcome_after) b += `<p class="note">Seen since: <b>${esc(String(st.outcome_after).replace(/_/g, ' '))}</b></p>`;
+      h += dsec('The capital strategy', b);
+    }
+    // ownership chain
+    if (x.chain && x.chain.rows && x.chain.rows.length) {
+      let t = `<div class="scrollx"><table class="dt"><thead><tr>${x.chain.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of x.chain.rows) t += `<tr>${r.c.map((c, i) => `<td class="wrap">${txt(c)}${i === r.c.length - 1 ? refs(r.r) : ''}</td>`).join('')}</tr>`;
+      h += dsec('Ownership chain', t + '</tbody></table></div>');
+    }
+    if (x.signals && x.signals.length) h += dsec('Signals for a buyer', `<ul class="dos-list">${x.signals.map(sg => `<li>${sg.k ? `<span class="b ${esc(sg.k)}">${esc(KINDW[sg.k] || sg.k)}</span> ` : ''}${txt(sg.t)}${refs(sg.r)}</li>`).join('')}</ul>`);
+    if (x.questions && x.questions.length) h += sec('Open questions', `<ol class="dos-list">${x.questions.map(qq => `<li>${txt(qq.t)}${refs(qq.r)}</li>`).join('')}</ol>`, false);
+    if (x.events && x.events.length) {
+      let t = `<div class="scrollx"><table class="dt"><thead><tr><th>Date</th><th>Event</th><th class="num">Amount</th><th>Detail</th><th>Confidence</th></tr></thead><tbody>`;
+      for (const ev of x.events) t += `<tr><td>${esc(ev.date || '')}</td><td>${esc(String(ev.kind || '').replace(/_/g, ' '))}</td><td class="num">${dosMoney(ev.amount)}</td><td class="wrap">${esc(ev.detail || '')}${ev.parties ? ` <span class="muted">${esc(ev.parties)}</span>` : ''}${ev.source && /^https?:/.test(ev.source) ? ` <a href="${esc(ev.source)}" target="_blank" rel="noopener">source</a>` : ''}</td><td>${esc(ev.confidence || '')}</td></tr>`;
+      h += sec(`Timeline <span class="muted">· ${x.events.length} events</span>`, t + '</tbody></table></div>', false);
+    }
+    if (order.size) h += sec(`Sources cited above <span class="muted">· ${order.size}</span>`, `<ol class="dos-src">${[...order.keys()].map(k => { const f = SRC[k] || {}; return `<li>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || f.url)}</a>` : esc(f.label || k)}</li>`; }).join('')}</ol>`, false);
+    return `<div class="dos">${h}</div>`;
+  }
   function renderDetail(e) {
     const h = e.h, q = e.lih;
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -712,6 +799,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
     if (h) tiles.push([h[15] ? `${h[15]} ${esc(h[14] || '')}`.trim() : 'None', h[15] === 1 ? 'active contract' : 'active contracts']);
     { const r = reacLatest(e); if (r) tiles.push([`<span class="rc ${reacCls(r[0])}">${r[0]}${r[1]}</span>`, `REAC score ${r[2] ? r[2].slice(0, 4) : ''}`]); }
     if (q && q[7]) { tiles.push([q[7], 'LIHTC placed in service']); tiles.push([y15At(e), 'LIHTC Year 15']); }
+    { const d = dosRec(e); if (d && d.v) tiles.push([vHtml(d.v), 'dossier verdict']); if (d && d.yb) tiles.push([d.yb, 'year built']); }
     if (ZN && !e.pin && e.zone) tiles.push([zoneTxt(e.zone), '2027']);
     { const f = floodOf(e); if (f) tiles.push([`<span class="${f.sfha ? 'rc rc-bad' : ''}">${esc(f.zone)}</span>`, f.sfha ? 'flood zone · high risk' : 'FEMA flood zone']); }
     if (ozTract(e)) tiles.push(['Yes', 'Opportunity Zone']);
@@ -735,6 +823,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA) {
     if ((e.hud && (pending || P.nF)) || fred || term || usda) tabs.push({ id: 'fha', label: 'Financing', n: nFin || null, html: finHtml });
     if (e.hud && (pending || P.nL)) tabs.push({ id: 'lihtc', label: 'LIHTC', n: P.nL || null, html: pending ? loading : P.lihtc });
     if (soft) tabs.push({ id: 'soft', label: 'Soft funding', html: soft });
+    { const d = dosRec(e); if (d) tabs.push({ id: 'dossier', label: 'Building', html: dossierHtml(e, d) }); }
     const cur = tabs.find(t => t.id === DTAB) ? DTAB : 'overview';
     const bar = tabs.length > 1 ? `<div class="dtabs" role="tablist">${tabs.map(t => `<button class="dtab${t.id === cur ? ' active' : ''}" role="tab" aria-selected="${t.id === cur}" data-dtab="${t.id}">${t.label}${t.n ? ` <span class="n">${t.n}</span>` : ''}</button>`).join('')}</div>` : '';
     const pane = tabs.find(t => t.id === cur);

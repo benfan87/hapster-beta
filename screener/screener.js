@@ -127,6 +127,24 @@ function start(D) {
   const yearsAgo = n => { const d = new Date(); d.setFullYear(d.getFullYear() - n); return d.toISOString().slice(0, 10); };
   // USDA Rural Development 515 / 538: P rows carry [HUD matches], [LIHTC matches] as [id, tier]
   const USDA_H = new Map(), USDA_L = new Map(), TIER_RANK = { high: 0, medium: 1, low: 2 };
+  // Deal dossiers (screener/dossiers.js, tools/build_dossiers.py): the public extract of the California Year 15 research
+  // dossiers, keyed by HUD property id, HUD LIHTC id or CTCAC number. The index says whether a place has one; the detail
+  // (screener/dossiers/<slug>.js) loads when its Building tab opens.
+  let DOSS = null;
+  let OWN = null; const DOSSP = {};
+  const dosRec = e => { if (!DOSS || !e || e.pin) return null; const s = (e.id && DOSS.by[e.id]) || (e.lihId && DOSS.by[e.lihId]) || null; return s ? Object.assign({ slug: s }, DOSS.D[s]) : null; };
+  const dosDetail = s => (window.RS_DOSSIER || {})[s] || null;
+  // Owners behind a place: by HUD property id, HUD LIHTC id or the dossier's CTCAC number (RS_OWNERS.by)
+  const ownersOf = (e, d) => { if (!OWN || !OWN.by) return []; const seen = new Set(), out = []; for (const k of [e && e.id, e && e.lihId, d && d.ct, d && d.ct && 'CA-LIHTC-' + d.ct, d && d.lih, d && d.hud]) for (const r of (k && OWN.by[k]) || []) if (!seen.has(r[0])) { seen.add(r[0]); out.push(r); } return out; };
+  const loadDossier = s => DOSSP[s] || (DOSSP[s] = new Promise((res, rej) => {
+    if (dosDetail(s)) return res(dosDetail(s));
+    const el = document.createElement('script'); el.src = `dossiers/${s}.js?v=${window.RS_BUILD || 1}`;
+    el.onload = () => (dosDetail(s) ? res(dosDetail(s)) : rej(new Error('empty'))); el.onerror = rej; document.head.appendChild(el);
+  }).catch(() => null));
+  const VCLS = { traded: 'rc-bad', 'in motion': 'rc-mid', quiet: 'rc-good' };
+  const vHtml = v => v ? `<span class="rc ${VCLS[v] || ''}">${esc(v)}</span>` : '';
+  const dosTxt = e => { const d = dosRec(e); return d ? (d.v || d.s) : null; };
+  const dosHtml = e => { const d = dosRec(e); return !d ? '–' : d.v ? vHtml(d.v) : `<span class="muted">${esc(d.s === 'working' ? 'being written' : d.s)}</span>`; };
   const indexUsda = () => { for (const p of USDA.P) { for (const [id, t] of p[14]) { if (!USDA_H.has(id)) USDA_H.set(id, []); USDA_H.get(id).push([p, t]); } for (const [id, t] of p[15]) { if (!USDA_L.has(id)) USDA_L.set(id, []); USDA_L.get(id).push([p, t]); } } };
   const usdaOf = e => { if (!USDA || !e || e.pin) return null; const seen = new Set(), out = []; for (const [p, t] of [...((e.id && USDA_H.get(e.id)) || []), ...((e.lihId && USDA_L.get(e.lihId)) || [])]) if (!seen.has(p[0])) { seen.add(p[0]); out.push([p, t]); } return out.length ? out.sort((a, b) => TIER_RANK[a[1]] - TIER_RANK[b[1]]) : null; };
   const usdaTxt = e => { const u = usdaOf(e); return u ? u.map(x => x[0][9]).filter((v, i, a) => a.indexOf(v) === i).map(v => 'Sec. ' + v).join(', ') : null; };
@@ -463,6 +481,7 @@ function start(D) {
       C('oz', 'Opp. Zone', r => ozTxt(r.e), { tip: 'Inside a Qualified Opportunity Zone census tract (2018 designations, 2010 tract boundaries)' }),
       C('term', 'FHA loan ended', r => termLatest(r.e), { tip: 'Latest HUD-insured mortgage that ended since 2018 (prepaid, refinanced, matured or claimed): a sale or refinance signal' }),
       C('usda', 'USDA RD', r => usdaTxt(r.e), { tip: 'USDA Rural Development Section 515 (direct) or 538 (guaranteed) loan matched to this place by address and name' }),
+      C('dossier', 'Dossier', r => dosTxt(r.e), { f: r => dosHtml(r.e), tip: 'Verdict of the research dossier on this property (California Year 15 LIHTC properties): traded, in motion, quiet or usda; open = not written yet' }),
       C('owner', 'Owner', r => r.e.owner), C('id', 'ID', r => r.e.id || r.e.lihId),
     ] },
     props: { rows: () => OUT, pid: r => r.p.id, cols: [
@@ -488,6 +507,7 @@ function start(D) {
       C('oz', 'Opp. Zone', r => ozTxt(pe(r)), { tip: 'Inside a Qualified Opportunity Zone census tract (2018 designations)' }),
       C('term', 'FHA loan ended', r => termLatest(pe(r)), { tip: 'Latest HUD-insured mortgage that ended since 2018: a sale or refinance signal' }),
       C('usda', 'USDA RD', r => usdaTxt(pe(r)), { tip: 'USDA Rural Development Section 515 or 538 loan matched to this property' }),
+      C('dossier', 'Dossier', r => dosTxt(pe(r)), { f: r => dosHtml(pe(r)), tip: 'Verdict of the research dossier on this property (California Year 15 LIHTC properties): traded, in motion, quiet or usda; open = not written yet' }),
       C('owner', 'Owner', r => r.p.owner), C('otype', 'Owner type', r => r.p.ownerType), C('mgmt', 'Management agent', r => r.p.mgmt),
       C('id', 'HUD ID', r => r.p.id),
     ] },
@@ -1028,6 +1048,114 @@ function start(D) {
   }
   // One panel for every place: a screener property (estimate, rent studies, contracts), another HUD property, a LIHTC
   // project, a rent-study property elsewhere, or a pin. Key figures first, then tabs; the open tab is remembered.
+  /* ---------- Building tab: the research dossier ---------- */
+  const KINDW = { fact: 'Fact', inference: 'Inference', verdict: 'Verdict', signal: 'Signal' };
+  // Owners and deal team: the organizations resolved behind this place (screener/owners.js, tools/build_owners.py)
+  function ownersHtml(e, d) {
+    const own = ownersOf(e, d); if (!own.length) return null;
+    const ROLE = { dev: 'developer', gp: 'general partner', parent: 'GP parent', mgmt: 'management', applicant: 'applicant', owner: 'owner', sponsor: 'sponsor', 'hud owner': 'HUD owner entity', 'hud mgmt': 'HUD management agent' };
+    const li = own.map(([slug, roles, yr]) => { const o = OWN.O[slug] || {}; const where = (o.st || []).slice(0, 3).join(' '); const hqLast = o.hq ? o.hq.split(',').pop().trim() : ''; const hqCity = /^(suite|ste\.?|floor|fl\.?|#|\d)/i.test(hqLast) ? '' : hqLast; return `<li><span class="role">${esc(roles.split(',').map(r => ROLE[r] || r).join(', '))}</span><span><a href="owners.html#org/${encodeURIComponent(slug)}" target="_blank" rel="noopener"><b>${esc(o.n || slug)}</b></a> <span class="muted">${o.k ? esc(o.k) : ''}${(o.np || o.nh) ? ` · ${int((o.np || 0) + (o.nh || 0))} ${((o.np || 0) + (o.nh || 0)) === 1 ? 'property' : 'properties'}` : ''}${where ? ` · ${esc(where)}` : ''}${hqCity ? ` · ${esc(hqCity)}` : ''}</span></span></li>`; }).join('');
+    return `<ul class="ownlist">${li}</ul><p class="hint">Organizations behind this place, resolved from HUD's owner and management-agent contacts${d ? ', the CTCAC project list, staff reports and applications' : ''} by shared email domain, office and phone: a lead, not proof. Open a name for its portfolio nationwide${d ? ', closings and deal teams' : ''}.</p>`;
+  }
+  function dossierHtml(e, d) {
+    if (d.s !== 'done') return `<p class="note">${d.s === 'working' ? 'The research dossier for this property is being written now.' : 'This property is in the California Year 15 queue; its research dossier has not been written yet.'}${DOSS && DOSS.meta ? ` ${int(DOSS.meta.done)} of ${int(DOSS.meta.queued)} are done.` : ''}</p>`;
+    const x = dosDetail(d.slug);
+    if (!x) { loadDossier(d.slug).then(v => { if (v && S.selE === e) renderPanel(e); }); return '<p class="note">Loading the dossier…</p>'; }
+    const SRC = x.sources || {}, order = new Map();
+    const refs = r => (r || []).map(k => { if (!order.has(k)) order.set(k, order.size + 1); const n = order.get(k), f = SRC[k]; const t = f ? esc(f.label || f.url || k) : esc(k); return f && f.url ? `<sup><a href="${esc(f.url)}" target="_blank" rel="noopener" title="${t}">${n}</a></sup>` : `<sup title="${t}">${n}</sup>`; }).join('');
+    const txt = t => esc(t).replace(/\b(Inferred|Inference|Inferred from the pattern)(:)/g, '<span class="infer">$1$2</span>');
+    const paras = list => (list || []).map(p => `<p>${txt(p.t)}${refs(p.r)}</p>`).join('');
+    const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label || u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a>` : '';
+    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="property.html#${encodeURIComponent(d.slug)}" target="_blank" rel="noopener">Open the full page ›</a></p>`;
+    // the building
+    const pv = x.preview || {}, mg = pv.management || {}, mp = pv.maps || {}, ps = pv.sources || {};
+    const srcLink = k => ps[k] ? ` <a class="tiny" href="${esc(ps[k])}" target="_blank" rel="noopener">source</a>` : '';
+    const where = [e.addr, e.city, e.st].filter(Boolean).join(', ');
+    const gmap = mp.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}`;
+    const gsv = mp.street_view || (e.lat != null ? `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${e.lat},${e.lon}` : null);
+    const gsat = mp.satellite || (e.lat != null ? `https://www.google.com/maps/@${e.lat},${e.lon},19z/data=!3m1!1e3` : null);
+    let kv = '<dl class="kv">';
+    kv += `<dt>See it</dt><dd>${[link(gmap, 'Google Maps'), link(gsv, 'Street View'), link(gsat, 'Satellite')].filter(Boolean).join(' · ')}</dd>`;
+    if (pv.photos && pv.photos.length) kv += `<dt>Photos</dt><dd>${pv.photos.slice(0, 6).map((u, i) => link(u, `${u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '')}`)).join(' · ')} <span class="muted">(pages that show the building)</span></dd>`;
+    else kv += '<dt>Photos</dt><dd><span class="muted">No public photo page found</span></dd>';
+    if (pv.website) kv += `<dt>Property website</dt><dd>${link(pv.website)}</dd>`;
+    if (mg.name || mg.website) kv += `<dt>Management</dt><dd>${esc(mg.name || '')}${mg.website ? ` · ${link(mg.website)}` : ''}${srcLink('management')}</dd>`;
+    kv += `<dt>Year built</dt><dd>${pv.year_built ? esc(pv.year_built) + srcLink('year_built') : '<span class="muted">unknown</span>'}</dd>`;
+    if (pv.stories) kv += `<dt>Stories</dt><dd>${esc(pv.stories)}${srcLink('stories')}</dd>`;
+    if (pv.construction) kv += `<dt>Construction</dt><dd>${esc(pv.construction)}${srcLink('construction')}</dd>`;
+    if (pv.rehab_years && pv.rehab_years.length) kv += `<dt>Rehabbed</dt><dd>${pv.rehab_years.map(esc).join(', ')}${srcLink('rehab_years')}</dd>`;
+    if (d.y15) kv += `<dt>Year 15</dt><dd>${esc(d.y15)}</dd>`;
+    if (d.ct) kv += `<dt>CTCAC</dt><dd>${esc(d.ct)}</dd>`;
+    kv += '</dl>';
+    h += dsec('The building', kv);
+    if (x.story && x.story.length) h += dsec('The short story', paras(x.story));
+    // the capital strategy
+    const st = x.strategy || {};
+    if ((x.play && x.play.length) || st.summary) {
+      let b = paras(x.play);
+      const tags = [...new Set([].concat(st.structure || [], st.plays || []))];
+      if (tags.length) b += `<p>${tags.map(t => `<span class="tag">${esc(String(t).replace(/_/g, ' '))}</span>`).join('')}</p>`;
+      const hd = (st.hard_debt || []).filter(r => r && (r.product || r.lender || r.amount));
+      if (hd.length) {
+        b += `<div class="scrollx"><table class="dt"><thead><tr><th>Hard debt</th><th>Lender</th><th class="num">Amount</th><th class="num">Rate</th><th class="num">Term</th><th>Year</th></tr></thead><tbody>`;
+        for (const r of hd) b += `<tr><td>${esc(r.product || '–')}</td><td class="wrap">${esc(r.lender || '–')}</td><td class="num">${money(r.amount)}</td><td class="num">${ok(r.rate) ? (r.rate < 1 ? (r.rate * 100).toFixed(2) : Number(r.rate).toFixed(2)) + '%' : '–'}${r.rate_kind && r.rate_kind !== 'null' ? ` <span class="muted">${esc(r.rate_kind)}</span>` : ''}</td><td class="num">${ok(r.term_years) ? r.term_years + ' y' : '–'}</td><td>${esc(r.year || '–')}</td></tr>`;
+        b += '</tbody></table></div>';
+      }
+      const soft = (st.soft || []).filter(r => r && (r.program || r.lender));
+      if (soft.length) b += `<p class="note">Soft: ${soft.map(r => `${esc(r.program || r.lender)}${r.amount ? ' ' + money(r.amount) : ''}${r.year ? ` (${esc(r.year)})` : ''}`).join(' · ')}</p>`;
+      const eq = st.equity || {};
+      if (eq.investor || eq.amount) b += `<p class="note">Equity: ${esc(eq.investor || 'investor not named')}${eq.amount ? ' ' + money(eq.amount) : ''}${ok(eq.price_per_credit) ? ` at $${Number(eq.price_per_credit).toFixed(2)} per credit` : ''}</p>`;
+      if (st.outcome_after) b += `<p class="note">Seen since: <b>${esc(String(st.outcome_after).replace(/_/g, ' '))}</b></p>`;
+      h += dsec('The capital strategy', b);
+    }
+    // ownership chain
+    if (x.chain && x.chain.rows && x.chain.rows.length) {
+      let t = `<div class="scrollx"><table class="dt"><thead><tr>${x.chain.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+      for (const r of x.chain.rows) t += `<tr>${r.c.map((c, i) => `<td class="wrap">${txt(c)}${i === r.c.length - 1 ? refs(r.r) : ''}</td>`).join('')}</tr>`;
+      h += dsec('Ownership chain', t + '</tbody></table></div>');
+    }
+    if (x.news && x.news.length) {
+      // News cards: outlet tile, small-caps meta line (kind left, age right), bold headline, grey summary.
+      const ago = d => {
+        if (!d) return '';
+        const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(d);
+        if (!m) return d.toUpperCase();
+        const dt = new Date(+m[1], m[2] ? +m[2] - 1 : 0, m[3] ? +m[3] : 1), days = Math.floor((Date.now() - dt) / 864e5);
+        if (days < 0) return d;
+        if (days < 1) return 'TODAY';
+        if (days < 30) return `${days}D AGO`;
+        if (days < 365) return `${Math.floor(days / 30)}MO AGO`;
+        return `${Math.floor(days / 365)}Y AGO`;
+      };
+      const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+      const fromTimeline = x.news.every(nw => nw.k === 'event');
+      let t = '<div class="newsgrid">';
+      for (const nw of x.news) {
+        const head = nw.h || nw.u || 'untitled', hst = host(nw.u), outlet = nw.o || hst || 'source';
+        const kind = nw.k && nw.k !== 'event' && nw.k !== 'other' ? nw.k : (hst ? hst : 'news');
+        const tile = `<div class="newstile"><span>${esc(outlet.trim().charAt(0).toUpperCase() || '·')}</span><em>${esc(outlet)}</em></div>`;
+        const pic = nw.i ? `<div class="newspic"><img src="${esc(nw.i)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('broken')">${tile}</div>` : tile;
+        const card = pic +
+          `<div class="newsmeta"><span>${esc(kind.replace(/_/g, ' '))}</span><span>${esc(ago(nw.d))}</span></div>` +
+          `<div class="newshead">${esc(head)}</div>` +
+          (nw.s ? `<div class="newssum">${txt(nw.s)}</div>` : '') +
+          (nw.r && nw.r.length ? `<div class="newsrefs">${refs(nw.r)}</div>` : '');
+        t += nw.u ? `<a class="newscard" href="${esc(nw.u)}" target="_blank" rel="noopener" title="${esc(nw.d || '')}">${card}</a>` : `<div class="newscard" title="${esc(nw.d || '')}">${card}</div>`;
+      }
+      t += '</div>';
+      if (fromTimeline) t += '<p class="tiny muted">Drawn from the dossier\'s dated events; this dossier predates the news table.</p>';
+      h += dsec(`News and press <span class="muted">· ${x.news.length}</span>`, t);
+    }
+    if (x.signals && x.signals.length) h += dsec('Signals for a buyer', `<ul class="dos-list">${x.signals.map(sg => `<li>${sg.k ? `<span class="b ${esc(sg.k)}">${esc(KINDW[sg.k] || sg.k)}</span> ` : ''}${txt(sg.t)}${refs(sg.r)}</li>`).join('')}</ul>`);
+    if (x.questions && x.questions.length) h += sec('Open questions', `<ol class="dos-list">${x.questions.map(qq => `<li>${txt(qq.t)}${refs(qq.r)}</li>`).join('')}</ol>`, false);
+    if (x.events && x.events.length) {
+      let t = `<div class="scrollx"><table class="dt"><thead><tr><th>Date</th><th>Event</th><th class="num">Amount</th><th>Detail</th><th>Confidence</th></tr></thead><tbody>`;
+      for (const ev of x.events) t += `<tr><td>${esc(ev.date || '')}</td><td>${esc(String(ev.kind || '').replace(/_/g, ' '))}</td><td class="num">${money(ev.amount)}</td><td class="wrap">${esc(ev.detail || '')}${ev.parties ? ` <span class="muted">${esc(ev.parties)}</span>` : ''}${ev.source && /^https?:/.test(ev.source) ? ` <a href="${esc(ev.source)}" target="_blank" rel="noopener">source</a>` : ''}</td><td>${esc(ev.confidence || '')}</td></tr>`;
+      h += sec(`Timeline <span class="muted">· ${x.events.length} events</span>`, t + '</tbody></table></div>', false);
+    }
+    if (order.size) h += sec(`Sources cited above <span class="muted">· ${order.size}</span>`, `<ol class="dos-src">${[...order.keys()].map(k => { const f = SRC[k] || {}; return `<li>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || f.url)}</a>` : esc(f.label || k)}</li>`; }).join('')}</ol>`, false);
+    return `<div class="dos">${h}</div>`;
+  }
   function renderPanel(e) {
     const p = isScreenP(e) ? e.p : null, sj = subjOf(e), h = e.h, q = e.lih, zip = e.zip || nearestZip(e.lat, e.lon);
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
@@ -1093,6 +1221,7 @@ function start(D) {
     }
     { const r = reacLatest(e); if (r) tiles.push([`<span class="rc ${reacCls(r[0])}">${r[0]}${r[1]}</span>`, `REAC score ${r[2] ? r[2].slice(0, 4) : ''}`]); }
     if (q && q[7]) { tiles.push([q[7], 'LIHTC placed in service']); tiles.push([q[7] + 14, 'LIHTC Year 15']); }
+    { const d = dosRec(e); if (d && d.v) tiles.push([vHtml(d.v), 'dossier verdict']); if (d && d.yb) tiles.push([d.yb, 'year built']); }
     { const z = p ? (p.zone ?? zoneOf(p.id)) : e.zone; if (ZN && !e.pin && z) tiles.push([zoneTxt(z), '2027']); }
     { const f = floodOf(e); if (f) tiles.push([`<span class="${f.sfha ? 'rc rc-bad' : ''}">${esc(f.zone)}</span>`, f.sfha ? 'flood zone · high risk' : 'FEMA flood zone']); }
     if (ozTract(e)) tiles.push(['Yes', 'Opportunity Zone']);
@@ -1113,6 +1242,8 @@ function start(D) {
     const term = termHtml(e), usda = usdaHtml(e), soft = softHtml(e);
     if (term || usda) tabs.push({ id: 'fha', label: 'Financing', n: (termOf(e) || []).length + (usdaOf(e) || []).length, html: usda + term });
     if (soft) tabs.push({ id: 'soft', label: 'Soft funding', html: soft });
+    { const d = dosRec(e); if (d) tabs.push({ id: 'dossier', label: 'Building', html: dossierHtml(e, d) }); }
+    { const oh = ownersHtml(e, dosRec(e)); if (oh) tabs.push({ id: 'owners', label: 'Owners', n: ownersOf(e, dosRec(e)).length, html: oh }); }
     const cur = tabs.find(t => t.id === DTAB) ? DTAB : 'overview';
     const bar = tabs.length > 1 ? `<div class="dtabs" role="tablist">${tabs.map(t => `<button class="dtab${t.id === cur ? ' active' : ''}" role="tab" aria-selected="${t.id === cur}" data-dtab="${t.id}">${t.label}${t.n ? ` <span class="n">${t.n}</span>` : ''}</button>`).join('')}</div>` : '';
     const pane = tabs.find(t => t.id === cur);
@@ -1452,7 +1583,9 @@ function start(D) {
   }).catch(() => { PUBERR = 'Could not load the HUD and LIHTC lists. Reload the page.'; drawExtra(); });
   // The beta layers (the public map's files). Each is optional: a missing file leaves its column, filter and tab empty.
   const LAYERS = [['../map/reac.js', 'HAP_REAC', x => { REAC = x; }], ['../map/oz.js', 'HAP_OZ', x => { OZ = x; }], ['../map/flood.js', 'HAP_FLOOD', x => { FLOOD = x; }],
-    ['../map/fha_terminations.js', 'HAP_FHA_TERM', x => { TERM = x; }], ['../map/usda.js', 'HAP_USDA', x => { USDA = x; indexUsda(); }]];
+    ['../map/fha_terminations.js', 'HAP_FHA_TERM', x => { TERM = x; }], ['../map/usda.js', 'HAP_USDA', x => { USDA = x; indexUsda(); }],
+    ['dossiers.js', 'RS_DOSSIERS', x => { DOSS = x; }],
+    ['owners.js', 'RS_OWNERS', x => { OWN = x; }]];
   Promise.all(LAYERS.map(([src, key, set]) => loadJs(src, key).then(set).catch(() => null))).then(() => { renderAbout(); refresh(); });
 }
 })();
