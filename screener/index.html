@@ -22,8 +22,6 @@
   <form id="gateForm" autocomplete="off">
     <h1>Rent Screener</h1>
     <p class="muted">This page is password protected.</p>
-    <label class="lbl" for="gateState">State</label>
-    <select id="gateState" class="stateSel"></select>
     <label class="lbl" for="pw">Password</label>
     <input id="pw" type="password" autocomplete="current-password" required>
     <button class="btn on" id="gateBtn" type="submit">Unlock</button>
@@ -36,7 +34,6 @@
 <header class="top">
   <a class="brand" href="../index.html" title="HAPster: every HUD property and LIHTC project on one map">HAPster</a>
   <nav class="sitenav" aria-label="HAPster"><a href="../index.html">Map</a><a href="../screener/properties.html">Properties</a><a href="../screener/owners.html">Owners</a><a href="../screener/index.html" class="cur" aria-current="page" title="Rent screener (password required)">Screener<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5zm1.5 0h4V5a2 2 0 1 0-4 0v2z"/></svg></a></nav>
-  <label class="sr-only" for="stateSel">State</label><select id="stateSel" class="stateSel" title="Switch state"></select>
   <div class="asof" id="asof"></div>
   <button class="link desktop-only" id="sideBtn" aria-controls="filtersBlock" aria-expanded="true">Hide filters</button>
   <button class="link" id="aboutBtn">How it works</button>
@@ -165,6 +162,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="states.js?v=9"></script>
 <script src="zones.js?v=1"></script>
-<script src="screener.js?v=10"></script>
+<script src="screener.js?v=11"></script>
 </body>
 </html>

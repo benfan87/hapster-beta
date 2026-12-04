@@ -1,6 +1,7 @@
-/* Rent screener, one state at a time or the whole country (?st=US): rent-study (RCS) conclusions vs HUD Small Area FMRs,
+/* Rent screener, the whole country in one page: rent-study (RCS) conclusions vs HUD Small Area FMRs,
    and an estimate of market rent for every HUD rent line from the rent studies near it (including studies just across the
-   state line). Each data file (data/<ST>.enc.js, data/US.enc.js) is encrypted; nothing renders until the password unlocks it. */
+   state line). One encrypted data file, data/US.enc.js, for every state at once; nothing renders until the password unlocks it.
+   A State filter inside the page narrows it; a shared ?st=XX link presets that filter. */
 (function () {
 'use strict';
 const $ = (s, el = document) => el.querySelector(s);
@@ -33,18 +34,10 @@ const store = {
 /* ---------- state ---------- */
 const STATES = window.RS_STATES || [];
 const stName = Object.fromEntries(STATES);
-let ST = (new URLSearchParams(location.search).get('st') || store.get('rsState') || 'US').toUpperCase();
-if (!stName[ST]) ST = 'US';
-const fillStates = sel => { sel.innerHTML = STATES.map(([c, n]) => `<option value="${c}">${esc(c === 'US' ? 'United States (all states)' : n)}</option>`).join(''); sel.value = ST; };
-function setState(c) {
-  ST = c; store.set('rsState', c);
-  document.title = `${stName[c]} Rent Screener · HAPster`;
-  $('.gate h1').textContent = `${stName[c]} Rent Screener`;
-  history.replaceState(null, '', location.pathname + '?st=' + c + location.hash);
-}
-fillStates($('#gateState')); fillStates($('#stateSel')); setState(ST);
-$('#gateState').addEventListener('change', e => setState(e.target.value));
-$('#stateSel').addEventListener('change', e => { store.set('rsState', e.target.value); location.href = location.pathname + '?st=' + e.target.value; });
+// One screener for the whole country (data/US.enc.js). A ?st=XX in a shared link presets the State filter inside the page.
+const ST = 'US';
+const ST_PRE = (() => { const c = (new URLSearchParams(location.search).get('st') || '').toUpperCase(); return c !== 'US' && stName[c] ? c : ''; })();
+document.title = 'Rent Screener · HAPster';
 const loadData = () => new Promise((res, rej) => {
   if (window.RS_ENC && window.RS_ENC[ST]) return res();
   const el = document.createElement('script'); el.src = `data/${ST}.enc.js?v=${window.RS_BUILD || 1}`; el.onload = res; el.onerror = rej; document.head.appendChild(el);
@@ -1573,6 +1566,7 @@ function start(D) {
   syncControls();
   hashLock = true; refresh(); hashLock = false;   // the first draw must not overwrite an incoming share link
   fitHome();
+  if (ST_PRE && !new URLSearchParams(location.hash.slice(1)).has('stf')) { S.stf = ST_PRE; syncControls(); refresh(); fitHome(); }
   fromHash();
   window.addEventListener('hashchange', fromHash);
   Promise.all([loadJs('hud_all.js', 'RS_HUD'), loadJs('lihtc.js', 'RS_LIHTC')]).then(([h, l]) => {
