@@ -21,6 +21,7 @@ code { font-size: 12px; background: #eef1f5; padding: 0 3px; border-radius: 3px;
   .top .prop { margin-left: auto; order: 1; }
 }
 .top .link { color: #c7dcff; }
+.sitenav { display: flex; gap: 2px; } .sitenav a { color: #c7dcff; text-decoration: none; font-size: 13px; padding: 4px 10px; border-radius: 999px; } .sitenav a.cur { background: rgba(255,255,255,.14); color: #fff; }
 
 .layout { display: grid; grid-template-columns: min(var(--side-w, 330px), 45vw) 6px minmax(0, 1fr); height: calc(100% - 44px); position: relative; }
 .side { overflow: auto; border-right: 1px solid var(--line); background: var(--panel); }

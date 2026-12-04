@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Rent Screener beta</title>
+<title>Rent Screener · HAPster beta</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="../assets/app.css">
-<link rel="stylesheet" href="screener.css?v=6">
+<link rel="stylesheet" href="screener.css?v=7">
 <!-- HAPster's look and panel (../map/map.css, ../map/themes/apple.css) on top of the screener's own styles. -->
-<link rel="stylesheet" href="../map/map.css?v=13">
-<link rel="stylesheet" href="../map/themes/apple.css?v=4">
+<link rel="stylesheet" href="../map/map.css?v=15">
+<link rel="stylesheet" href="../map/themes/apple.css?v=6">
 </head>
 <body data-theme="apple">
 <div id="gate" class="gate">
+  <header class="top gatetop">
+    <a class="brand" href="../index.html" title="HAPster: every HUD property and LIHTC project on one map">HAPster</a><span class="beta" title="Under test. The main screener is unchanged.">beta</span>
+    <nav class="sitenav" aria-label="HAPster"><a href="../index.html">Map</a><a href="properties.html">Properties</a><a href="owners.html">Owners</a><a href="index.html" class="cur" aria-current="page" title="Rent screener (password required)">Screener<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5zm1.5 0h4V5a2 2 0 1 0-4 0v2z"/></svg></a></nav>
+  </header>
+  <div class="gatebody">
   <form id="gateForm" autocomplete="off">
     <h1>Rent Screener</h1>
     <p class="muted">This page is password protected.</p>
@@ -23,16 +28,17 @@
     <input id="pw" type="password" autocomplete="current-password" required>
     <button class="btn on" id="gateBtn" type="submit">Unlock</button>
     <div id="gateErr" class="err" role="alert"></div>
+    <p class="muted gatehint">The map, the property pages and the owners directory are open without a password.</p>
   </form>
+  </div>
 </div>
 
 <header class="top">
-  <div class="brand" title="Rent Screener beta: changes under test before they reach the main screener">Rent Screener <span class="beta" title="Under test. The main screener is unchanged.">beta</span></div>
+  <a class="brand" href="../index.html" title="HAPster: every HUD property and LIHTC project on one map">HAPster</a><span class="beta" title="Under test. The main screener is unchanged.">beta</span>
+  <nav class="sitenav" aria-label="HAPster"><a href="../index.html">Map</a><a href="../screener/properties.html">Properties</a><a href="../screener/owners.html">Owners</a><a href="../screener/index.html" class="cur" aria-current="page" title="Rent screener (password required)">Screener<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5zm1.5 0h4V5a2 2 0 1 0-4 0v2z"/></svg></a></nav>
   <label class="sr-only" for="stateSel">State</label><select id="stateSel" class="stateSel" title="Switch state"></select>
   <div class="asof" id="asof"></div>
   <button class="link desktop-only" id="sideBtn" aria-controls="filtersBlock" aria-expanded="true">Hide filters</button>
-  <a class="link" href="../" title="Every HUD property and LIHTC project on one map">HAPster</a>
-  <a class="link" href="owners.html">Owners</a>
   <button class="link" id="aboutBtn">How it works</button>
 </header>
 

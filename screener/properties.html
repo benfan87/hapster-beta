@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Properties · HAPster</title>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="screener.css?v=7">
+<link rel="stylesheet" href="../map/map.css?v=15">
+<link rel="stylesheet" href="../map/themes/apple.css?v=6">
+</head>
+<body data-theme="apple" class="owners-page properties-page">
+<header class="top">
+  <a class="brand" href="../index.html" title="HAPster: every HUD property and LIHTC project on one map">HAPster</a>
+  <nav class="sitenav" aria-label="HAPster"><a href="../index.html">Map</a><a href="properties.html" class="cur" aria-current="page">Properties</a><a href="owners.html">Owners</a><a href="index.html" title="Rent screener (password required)">Screener<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h.5zm1.5 0h4V5a2 2 0 1 0-4 0v2z"/></svg></a></nav>
+  <div class="asof" id="asof"></div>
+  <button class="link" id="aboutBtn">How it works</button>
+</header>
+<div class="ownwrap">
+  <section id="browse">
+    <div class="ownsearch">
+      <div class="searchwrap"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a property: name, city or county · e.g. Pacific Meadows · Fresno · Alameda"></div>
+      <select id="verdict"><option value="">Every verdict</option><option value="traded">Traded</option><option value="in motion">In motion</option><option value="quiet">Quiet</option><option value="usda">USDA</option><option value="unknown">Unknown</option><option value="written">Dossier written</option><option value="open">Not written yet</option></select>
+      <select id="county"><option value="">Every county</option></select>
+      <select id="y15"><option value="">Any Year 15</option></select>
+      <select id="sort"><option value="y15">Year 15, soonest</option><option value="d">Dossier, newest</option><option value="u">Most units</option><option value="v">Verdict</option><option value="n">Name</option></select>
+    </div>
+    <div id="summary" class="summary"></div>
+    <div class="tablewrap"><table id="otbl" class="dt"><thead></thead><tbody></tbody></table></div>
+    <div id="more" class="more"></div>
+  </section>
+</div>
+<dialog id="about"><div id="aboutBody">
+  <h2>Properties</h2>
+  <p>Every California tax-credit property whose 15-year compliance period has ended or ends soon: the Year 15 set, 6,218 buildings. Each gets a research dossier written by an agent from public sources (CTCAC and CDLAC filings, HUD's databases, county records, nonprofit filings, the sponsor's pages, council agendas and the press), with a verdict: traded (a recorded sale or a change of control), in motion (a listing, an escrow, a resyndication application, an investor exit under way), quiet, USDA (a rural development property), or unknown.</p>
+  <p>Open a property for the whole record: the story, the capital stack, the ownership chain, news, signals, a timeline and every source. The map shows the same buildings with their HUD contracts, rents and neighbours; the owners directory groups the organizations behind them. Nothing here comes from CoStar or a rent study, and no page has been reviewed by a person.</p>
+</div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script src="dossiers.js?v=2"></script>
+<script src="properties_page.js?v=3"></script>
+</body>
+</html>

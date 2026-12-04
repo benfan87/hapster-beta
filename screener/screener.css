@@ -98,3 +98,8 @@ body[data-theme="apple"] .block-head.sub { border-top-color: var(--ap-hair); }
 body[data-theme="apple"] .reftip { border-color: var(--ap-blue); border-radius: 8px; }
 body[data-theme="apple"] .leaflet-tooltip.reftip::before { border-right-color: var(--ap-blue); }
 body[data-theme="apple"] .tile b .pos { color: #146c2e; } body[data-theme="apple"] .tile b .neg { color: #b42318; }
+/* The gate shows the site bar, so the screener reads as one page of HAPster even before it unlocks */
+#gate.gate { grid-template-rows: auto 1fr; place-items: stretch; padding: 0; }
+.gate .gatetop { position: static; }
+.gate .gatebody { display: grid; place-items: center; padding: 16px; }
+.gate .gatehint { font-size: 12px; margin: 10px 0 0; }
