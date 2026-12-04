@@ -1,0 +1,111 @@
+/* Property page (screener/property.html): the dossier in reading order with a right rail, in HAPster's Apple look
+   (map/themes/apple.css): soft white cards on the warm grey canvas, system type, one blue, pill buttons, grouped lists,
+   a translucent sticky bar. The map's dossier styles (map/map.css .dos, .tiles, .newsgrid) carry the content; only the
+   page's structure lives here. Token roles come from apple.css: --ap-card for surfaces, --ap-bg for grouped fields and
+   tiles inside a card, --ap-blue for links and the one primary action, --ap-3 for labels, --ap-hair for hairlines. */
+.property-page .top .crumb a { color: inherit; text-decoration: none; }
+
+/* Local nav: the property's own bar under the site bar, Apple product-page style: name left, section links, actions right */
+.localnav { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .78); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--ap-hair); }
+.localnav .in { max-width: 1240px; margin: 0 auto; padding: 0 18px; height: 46px; display: flex; align-items: center; gap: 18px; }
+.localnav .lname { font-weight: 600; font-size: 14px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.localnav .lname .rc { font-size: 11.5px; margin-left: 6px; }
+.localnav nav { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.localnav nav::-webkit-scrollbar { display: none; }
+.localnav nav a { color: var(--ap-2); text-decoration: none; font-size: 12.5px; padding: 5px 9px; border-radius: 980px; white-space: nowrap; }
+.localnav nav a:hover { color: var(--ap-ink); background: var(--ap-bg); }
+.localnav nav a.cur { color: var(--ap-ink); background: #e8e8ed; font-weight: 600; }
+.localnav nav a .n { color: var(--ap-3); font-size: 11px; margin-left: 3px; font-weight: 400; }
+.localnav .acts { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.localnav .acts .btn { font-size: 12.5px; text-decoration: none; }
+.localnav .acts .btn.on { background: var(--ap-blue); color: #fff; border-color: var(--ap-blue); }
+.localnav .acts .btn.on:hover { background: #0077ed; }
+
+.propwrap { max-width: 1240px; margin: 0 auto; padding: 14px 18px 60px; }
+.crumbs { font-size: 13px; margin: 2px 0 10px; color: var(--ap-2); }
+.crumbs a { color: var(--ap-2); text-decoration: none; }
+.crumbs a:hover { color: var(--ap-blue); }
+
+/* Cards: the panel's surface, reused for the hero, the text and the rail */
+.card { background: var(--ap-card); border-radius: var(--ap-radius); box-shadow: var(--ap-shadow); }
+.prophead { padding: 22px 24px 18px; margin-bottom: 14px; }
+.propname { font-size: 30px; font-weight: 600; letter-spacing: -.025em; margin: 0 0 4px; line-height: 1.12; text-wrap: balance; }
+.propname .b { font-size: 11px; vertical-align: 5px; margin-left: 6px; }
+.propwhere { font-size: 14px; color: var(--ap-2); margin: 0 0 6px; }
+.propwhere a { color: var(--ap-blue); text-decoration: none; }
+.prophead .dos-meta { margin: 0 0 4px; font-size: 12px; }
+.prophead .tiles { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); margin: 14px 0 0; }
+.prophead .tile b .rc { font-size: 18px; }
+
+.propcols { display: grid; grid-template-columns: minmax(0, 1fr) 328px; gap: 14px; align-items: start; }
+.propmain { min-width: 0; padding: 6px 24px 18px; }
+.psec { padding: 18px 0 14px; border-bottom: 1px solid var(--ap-hair); scroll-margin-top: 110px; }
+.psec:last-child { border-bottom: 0; }
+.psec h2 { font-size: 12px; font-weight: 600; color: var(--ap-3); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px; }
+.psec h2 .muted { font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12px; }
+.psec h3 { font-size: 12px; font-weight: 600; color: var(--ap-3); text-transform: uppercase; letter-spacing: .05em; margin: 16px 0 6px; }
+.propmain.dos p { font-size: 14.5px; line-height: 1.55; margin: 8px 0; max-width: 74ch; text-wrap: pretty; }
+.propmain.dos p.note, .propmain.dos p.tiny { font-size: 12px; color: var(--ap-2); }
+.propmain.dos p.tiny a, .propmain.dos p.note a { color: var(--ap-blue); }
+.propmain.dos .dos-list { font-size: 13.5px; }
+.propmain.dos .dos-list li { line-height: 1.5; margin: 6px 0; }
+.propmain.dos .tag { background: var(--ap-bg); border-color: transparent; color: var(--ap-2); border-radius: 980px; padding: 2px 10px; }
+
+/* Grouped fields and tables, as the panel draws them */
+.propmain .kv, .proprail .kv { background: var(--ap-bg); border-radius: 12px; padding: 10px 14px; gap: 6px 12px; font-size: 13px; }
+.propmain .kv { grid-template-columns: 170px 1fr; }
+.propmain .kv dt, .proprail .kv dt { color: var(--ap-2); }
+.propmain .kv a, .proprail .kv a { color: var(--ap-blue); text-decoration: none; }
+.propmain .kv a:hover, .proprail .kv a:hover { text-decoration: underline; }
+.propmain .dt { font-size: 12.5px; }
+.propmain .dt th { position: static; background: transparent; color: var(--ap-3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ap-hair); padding: 6px 10px; cursor: default; }
+.propmain .dt td { padding: 7px 10px; border-bottom: 1px solid var(--ap-hair); vertical-align: top; }
+.propmain .dt tbody tr:last-child td { border-bottom: 0; }
+.propmain .dt td.nowrap { white-space: nowrap; }
+.propmain .dt td a { color: var(--ap-blue); }
+.propmain .reacline { font-size: 13px; }
+.propmain .dos-src { color: var(--ap-2); }
+.propmain .dos-src a { color: var(--ap-blue); }
+
+/* Rail: one card, grouped lists */
+.proprail { position: sticky; top: 60px; font-size: 12.5px; padding: 14px 16px 16px; max-height: calc(100vh - 72px); overflow: auto; }
+.proprail .railmap { height: 210px; border-radius: 12px; overflow: hidden; background: var(--ap-bg); margin-bottom: 10px; }
+.proprail .raillinks { margin: 0 0 6px; display: flex; gap: 6px; flex-wrap: wrap; }
+.proprail .raillinks .btn { font-size: 12px; text-decoration: none; }
+.proprail h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--ap-3); margin: 16px 0 6px; }
+.proprail .kv { grid-template-columns: 118px 1fr; font-size: 12.5px; gap: 5px 10px; padding: 8px 12px; }
+.proprail .ownlist { background: var(--ap-bg); border-radius: 12px; padding: 4px 12px; }
+.proprail .ownlist li { font-size: 12.5px; flex-direction: column; gap: 1px; padding: 7px 0; border-bottom: 1px solid var(--ap-hair); }
+.proprail .ownlist li:last-child { border-bottom: 0; }
+.proprail .ownlist .role { min-width: 0; color: var(--ap-3); }
+.proprail .ownlist a { color: var(--ap-ink); text-decoration: none; }
+.proprail .ownlist a:hover { color: var(--ap-blue); }
+.proprail .hint { margin-top: 6px; }
+.nearlist { list-style: none; padding: 4px 12px; margin: 4px 0; background: var(--ap-bg); border-radius: 12px; }
+.nearlist li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--ap-hair); }
+.nearlist li:last-child { border-bottom: 0; }
+.nearlist .mi { color: var(--ap-3); font-variant-numeric: tabular-nums; min-width: 42px; font-size: 11.5px; }
+.nearlist a { color: var(--ap-ink); text-decoration: none; font-weight: 500; }
+.nearlist a:hover { color: var(--ap-blue); }
+.nearlist .rc { font-size: 11px; }
+.leaflet-container { font: inherit; }
+
+@media (max-width: 900px) {
+  .propcols { grid-template-columns: 1fr; }
+  .proprail { position: static; max-height: none; }
+  .localnav .lname { display: none; }
+  .localnav .acts .btn:not(.on) { display: none; }
+  .propwrap { padding: 10px 10px 40px; }
+  .prophead, .propmain { padding-left: 16px; padding-right: 16px; }
+}
+@media print {
+  .top, .localnav, .railmap, .raillinks, .crumbs, dialog { display: none !important; }
+  .card { box-shadow: none; border-radius: 0; }
+  .propwrap { max-width: none; padding: 0; }
+  .propcols { grid-template-columns: 1fr; gap: 12px; }
+  .proprail { position: static; max-height: none; border-top: 1px solid #ccc; }
+  .psec { break-inside: avoid; }
+  .propmain.dos .newsgrid { grid-template-columns: 1fr 1fr; }
+  .propmain.dos .newscard { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}

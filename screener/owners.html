@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Owners · Rent Screener</title>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="screener.css?v=6">
+<link rel="stylesheet" href="../map/map.css?v=13">
+<link rel="stylesheet" href="../map/themes/apple.css?v=4">
+</head>
+<body data-theme="apple" class="owners-page">
+<header class="top">
+  <a class="brand" href="index.html">Rent Screener</a>
+  <span class="crumb muted">› Owners</span>
+  <div class="asof" id="asof"></div>
+  <button class="link" id="aboutBtn">How it works</button>
+</header>
+<div class="ownwrap">
+  <section id="browse">
+    <div class="ownsearch">
+      <div class="searchwrap"><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Who owns it? e.g. Related · Fairstead · National Church Residences · Irvine · NY"></div>
+      <select id="kind"><option value="">Every kind</option></select>
+      <select id="state"><option value="">Every state</option></select>
+      <select id="county"><option value="">Every CA county</option></select>
+      <select id="sort"><option value="np">Most properties</option><option value="u">Most units</option><option value="ca">Most California tax-credit deals</option><option value="y1">Most recent award</option><option value="n">Name</option></select>
+    </div>
+    <div id="summary" class="summary"></div>
+    <div class="tablewrap"><table id="otbl" class="dt"><thead></thead><tbody></tbody></table></div>
+    <div id="more" class="more"></div>
+  </section>
+  <section id="profile" class="dos" hidden></section>
+</div>
+<dialog id="about"><div id="aboutBody">
+  <h2>Owner profiles</h2>
+  <p>Every California tax-credit deal names its parties three ways: the CTCAC project list (developer, owner, general partners, management, each with a contact), the staff reports (names) and the applications (name, contact, address, phone, email). One sponsor shows up under dozens of names: its development company, its management arm, and one single-asset partnership per deal.</p>
+  <p>This page groups those names into one organization when they share something an organization owns: an email domain, an office address with its suite, or a phone number. Only ownership-side names are grouped (applicant, owner, general partner, parent, developer, sponsor, management). A consultant's or architect's domain is never used to group, and a single-asset partnership attaches to one firm only, so two partners on a joint venture are never fused.</p>
+  <p>A link is a lead, not proof: the "Names" tab says how each name was linked. People appear by name and role as the filings list them; their emails and phone numbers are not shown. Sources: the CTCAC project list, CTCAC and CDLAC staff reports and E-Apps (2018 to 2026), HUD's Section 8 database. Nothing here comes from CoStar or a rent study.</p>
+</div><form method="dialog"><button class="btn">Close</button></form></dialog>
+<script src="owners.js?v=4"></script>
+<script src="owners_page.js?v=5"></script>
+</body>
+</html>
