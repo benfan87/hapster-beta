@@ -6,7 +6,7 @@ import re
 
 EMAIL_RE = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
 PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\d)(?:\s*(?:x|xt|ext\.?|extension)\s*\.?\s*\d{1,5})?', re.I)
-PATH_RE = re.compile(r'/(?:Users|private/tmp|tmp|var/folders|home)/[^\s"\')\],;]+')
+PATH_RE = re.compile(r'/(?:Users|private/tmp|tmp|var/folders|home)(?:/[^\s"\')\],;]*)?(?![A-Za-z0-9_-])')   # a bare /Users at the end of a cut-off label counts too
 TARGETS_RE = re.compile(r'costar[_ ]?targets(?:\.csv)?', re.I)
 TIDY_RE = re.compile(r'\s*[-·,;]\s*(?=[-·,;]|$)|\(\s*\)|\s{2,}')
 
