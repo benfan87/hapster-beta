@@ -183,3 +183,6 @@ details.prog > summary .num small { font-size: 10.5px; }
 .properties-page a.plain { text-decoration: none; }
 .properties-page #otbl td.nowrap { white-space: nowrap; }
 .properties-page #otbl td:first-child { min-width: 200px; }
+.dos-cta { margin: 8px 0 2px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.dos-cta .btn { text-decoration: none; }
+.dos-cta .rc { font-size: 12px; }
