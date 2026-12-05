@@ -93,3 +93,5 @@ only. A dossier is labelled as written by an agent and not reviewed by a person.
   shape changes, change screener/screener.js, map/map.js and screener/property_page.js together.
 - Verified in the local preview on Pacific Meadows (HUD + LIHTC), Regency Towers (id route), 2175 Market Street (no HUD
   record) and Grey Goose Townhomes (queued, not written). Not on the beta site; nothing committed.
+
+Scrub note (12-04, 9:50 PM rebuild): a dossier label cut off right after "/Users" slipped past the path pattern, which wanted at least one character after the slash. tools/public_scrub.py now treats a bare /Users, /tmp or /home at the end of a string as a path too. The audit's phone pattern also matches assessor parcel numbers (237-0304-010-0000) and CFR section ranges; those are not phones and are left alone.
