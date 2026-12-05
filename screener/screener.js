@@ -1059,7 +1059,7 @@ function start(D) {
     const txt = t => esc(t).replace(/\b(Inferred|Inference|Inferred from the pattern)(:)/g, '<span class="infer">$1$2</span>');
     const paras = list => (list || []).map(p => `<p>${txt(p.t)}${refs(p.r)}</p>`).join('');
     const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label || u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a>` : '';
-    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="property.html#${encodeURIComponent(d.slug)}" target="_blank" rel="noopener">Open the full page ›</a></p>`;
+    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="property.html#${encodeURIComponent(d.slug)}" data-sheet="${esc(d.slug)}">See the full breakdown ›</a></p>`;
     // the building
     const pv = x.preview || {}, mg = pv.management || {}, mp = pv.maps || {}, ps = pv.sources || {};
     const srcLink = k => ps[k] ? ` <a class="tiny" href="${esc(ps[k])}" target="_blank" rel="noopener">source</a>` : '';
@@ -1274,6 +1274,7 @@ function start(D) {
     return h;
   }
   $('#detailBody').addEventListener('click', e => {
+    const fp = e.target.closest('a[data-sheet]'); if (fp && window.HAPsterProperty && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); HAPsterProperty.openSheet(fp.dataset.sheet, { base: '', root: '../', host: 'screener', back: 'Back to the screener' }); return; }
     const t = e.target.closest('[data-dtab]'); if (t && S.selE) { DTAB = t.dataset.dtab; try { localStorage.setItem('rs.dtab', DTAB); } catch (_) { /* private mode */ } renderPanel(S.selE); return; }
     const sf = e.target.closest('[data-sf]'); if (sf && S.selE) { S.sfScope = sf.dataset.sf; S.sfAll = false; renderPanel(S.selE); return; }
     const sa = e.target.closest('[data-sfall]'); if (sa && S.selE) { S.sfAll = !S.sfAll; renderPanel(S.selE); return; }
@@ -1359,6 +1360,7 @@ function start(D) {
   function writeHash() {
     if (hashLock) return;
     const h = new URLSearchParams(), d = DEF();
+    if (window.HAPsterProperty && HAPsterProperty.sheetSlug()) h.set('p', HAPsterProperty.sheetSlug());   // the open sheet stays in the link
     const sel = (S.sel && S.sel !== 'pin') ? S.sel : pendSel;
     if (sel) h.set('sel', sel);
     if (S.ctr) { h.set('c', `${S.ctr.lat.toFixed(5)},${S.ctr.lon.toFixed(5)}`); if (S.ctr.label) h.set('cl', S.ctr.label); }
@@ -1567,8 +1569,10 @@ function start(D) {
   hashLock = true; refresh(); hashLock = false;   // the first draw must not overwrite an incoming share link
   fitHome();
   if (ST_PRE && !new URLSearchParams(location.hash.slice(1)).has('stf')) { S.stf = ST_PRE; syncControls(); refresh(); fitHome(); }
+  const P0 = new URLSearchParams(location.hash.slice(1)).get('p');   // a shared link with the full breakdown open
   fromHash();
   window.addEventListener('hashchange', fromHash);
+  if (P0 && window.HAPsterProperty) HAPsterProperty.openSheet(P0, { base: '', root: '../', host: 'screener', back: 'Back to the screener' }, false, true);
   Promise.all([loadJs('hud_all.js', 'RS_HUD'), loadJs('lihtc.js', 'RS_LIHTC')]).then(([h, l]) => {
     HUDALL = h; LIH = l; addPublic();
     if (S.ctr) refresh(); else { drawExtra(); renderSummary(); }

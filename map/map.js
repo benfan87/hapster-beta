@@ -712,7 +712,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
     const txt = t => esc(t).replace(/\b(Inferred|Inference|Inferred from the pattern)(:)/g, '<span class="infer">$1$2</span>');
     const paras = list => (list || []).map(p => `<p>${txt(p.t)}${refs(p.r)}</p>`).join('');
     const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label || u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, ''))}</a>` : '';
-    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="screener/property.html#${encodeURIComponent(d.slug)}" target="_blank" rel="noopener">Open the full page ›</a></p>`;
+    let h = `<p class="dos-meta">${vHtml(x.verdict)} Research dossier written ${esc(x.date)} by an agent from public sources; every fact cites a source and inferences say so. Not reviewed by a person.${d.fz ? ' Attached to this map point by address and name, not by id.' : ''} <a class="fullpage" href="screener/property.html#${encodeURIComponent(d.slug)}" data-sheet="${esc(d.slug)}">See the full breakdown ›</a></p>`;
     // the building
     const pv = x.preview || {}, mg = pv.management || {}, mp = pv.maps || {}, ps = pv.sources || {};
     const srcLink = k => ps[k] ? ` <a class="tiny" href="${esc(ps[k])}" target="_blank" rel="noopener">source</a>` : '';
@@ -837,6 +837,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
     { const st = softState(e); if (st && !SOFTS[st]) loadSoft(st).then(x => { if (x && S.selE === e) renderDetail(e); }); }
   }
   $('#detailBody').addEventListener('click', ev => {
+    const fp = ev.target.closest('a[data-sheet]'); if (fp && window.HAPsterProperty && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey) { ev.preventDefault(); HAPsterProperty.openSheet(fp.dataset.sheet, { base: 'screener/', root: '', host: 'map', back: 'Back to the map' }); return; }
     const t = ev.target.closest('[data-dtab]'); if (t && S.selE) { DTAB = t.dataset.dtab; try { localStorage.setItem('hap.dtab', DTAB); } catch (_) { /* private mode */ } renderDetail(S.selE); return; }
     const b = ev.target.closest('[data-center]'); if (b) { const e = b.dataset.center === 'pin' ? S.selE : ENT.get(b.dataset.center); if (e) setCenter(e); }
     const g = ev.target.closest('[data-spon]'); if (g) filterToSponsor(+g.dataset.spon);
@@ -894,6 +895,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
   function writeHash() {
     if (hashLock) return;
     const h = new URLSearchParams(), d = DEF();
+    if (window.HAPsterProperty && HAPsterProperty.sheetSlug()) h.set('p', HAPsterProperty.sheetSlug());   // the open sheet stays in the link
     if (S.sel && S.sel !== 'pin') h.set('sel', S.sel);
     if (S.ctr) { h.set('c', `${S.ctr.lat.toFixed(5)},${S.ctr.lon.toFixed(5)}`); if (S.ctr.label) h.set('cl', S.ctr.label); }
     if (S.radius !== 5) h.set('r', String(S.radius));
@@ -1112,8 +1114,10 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
     hashLock = false;
     writeHash();
   };
+  const P0 = new URLSearchParams(location.hash.slice(1)).get('p');   // a shared link with the full breakdown open
   fromHash();
   window.addEventListener('hashchange', fromHash);
+  if (P0 && window.HAPsterProperty) HAPsterProperty.openSheet(P0, { base: 'screener/', root: '', host: 'map', back: 'Back to the map' }, false, true);
   window.HLMAP = { S, MAPOPT, ENT, ALL, SP, SP_N, map, refresh, setCenter, selectEnt, entOk, nearRows, viewRows, filterToSponsor };
 }
 })();
