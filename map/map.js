@@ -54,6 +54,9 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
      research dossiers, keyed by HUD property id, HUD LIHTC id or CTCAC number. The index says whether a place has one; the
      detail (screener/dossiers/<slug>.js) loads when its Building tab opens. ---------- */
   const DOSSP = {};
+  // The way into the full breakdown, under the panel's title on every tab: a property with a research dossier gets the button;
+  // one still in the Year 15 queue says so.
+  const dosCta = e => { const d = dosRec(e); if (!d) return ''; return d.s === 'done' ? `<p class="dos-cta"><a class="btn small on" href="screener/property.html#${encodeURIComponent(d.slug)}" data-sheet="${esc(d.slug)}">See the full breakdown ›</a><span class="muted">research dossier ${vHtml(d.v)}</span></p>` : `<p class="dos-cta muted">California Year 15 set · research dossier ${d.s === 'working' ? 'being written now' : 'not written yet'}</p>`; };
   const dosRec = e => { if (!DOSS || !e || e.pin) return null; const s = (e.id && DOSS.by[e.id]) || (e.lihId && DOSS.by[e.lihId]) || null; return s ? Object.assign({ slug: s }, DOSS.D[s]) : null; };
   const dosDetail = s => (window.RS_DOSSIER || {})[s] || null;
   const loadDossier = s => DOSSP[s] || (DOSSP[s] = new Promise((res, rej) => {
@@ -775,7 +778,7 @@ function start(HUD, LIH, SAF, RENT, MT, REAC, OZ, FLOOD, TERM, USDA, DOSS) {
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const at = e.pin ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}` : where || `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`;
     const head = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted dwhere">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}` +
-      (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>';
+      (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>' + dosCta(e);
     let x = '<dl class="kv">';
     if (e.spon >= 0) x += `<dt>Owner group</dt><dd><b>${esc(sponLabel(e.spon))}</b> · ${(SP_N.get(e.spon) || 0).toLocaleString()} properties${S.spon === e.spon ? '' : ` · <button class="link" data-spon="${e.spon}">show all</button>`}</dd>`;
     if (e.owner) x += `<dt>Owner</dt><dd>${esc(e.owner)}</dd>`;

@@ -125,6 +125,9 @@ function start(D) {
   // (screener/dossiers/<slug>.js) loads when its Building tab opens.
   let DOSS = null;
   let OWN = null; const DOSSP = {};
+  // The way into the full breakdown, under the panel's title on every tab: a property with a research dossier gets the button;
+  // one still in the Year 15 queue says so.
+  const dosCta = e => { const d = dosRec(e); if (!d) return ''; return d.s === 'done' ? `<p class="dos-cta"><a class="btn small on" href="property.html#${encodeURIComponent(d.slug)}" data-sheet="${esc(d.slug)}">See the full breakdown ›</a><span class="muted">research dossier ${vHtml(d.v)}</span></p>` : `<p class="dos-cta muted">California Year 15 set · research dossier ${d.s === 'working' ? 'being written now' : 'not written yet'}</p>`; };
   const dosRec = e => { if (!DOSS || !e || e.pin) return null; const s = (e.id && DOSS.by[e.id]) || (e.lihId && DOSS.by[e.lihId]) || null; return s ? Object.assign({ slug: s }, DOSS.D[s]) : null; };
   const dosDetail = s => (window.RS_DOSSIER || {})[s] || null;
   // Owners behind a place: by HUD property id, HUD LIHTC id or the dossier's CTCAC number (RS_OWNERS.by)
@@ -1154,7 +1157,7 @@ function start(D) {
     const where = [e.addr, [[e.city, e.st].filter(Boolean).join(', '), e.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     const at = e.pin ? `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}${zip ? ` · ZIP ${zip}` : ''}` : where || `${e.lat.toFixed(5)}, ${e.lon.toFixed(5)}`;
     const head = `<h2>${esc(e.name)} ${kindBadges(e)}</h2><div class="muted dwhere">${esc(at)}${e.county ? ` · ${esc(e.county)} County` : ''}` +
-      (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>';
+      (!e.pin ? ` · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where || `${e.lat},${e.lon}`)}" target="_blank" rel="noopener">Google Maps</a>` : '') + '</div>' + dosCta(e);
     const row = p ? OUT.find(r => r.p === p) : null, okc = p ? p.cons.map(conOk) : null;
     // Overview: the facts
     let x = '<dl class="kv">';
